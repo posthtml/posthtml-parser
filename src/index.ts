@@ -24,6 +24,13 @@ export type NodeTag = {
   attrs?: Attributes;
   content?: Content;
   location?: SourceLocation;
+  /**
+   * Set on `<plaintext>` elements in HTML mode outside SVG/MathML. Everything
+   * up to the end of the source becomes the element's content, including text
+   * that looks like an end tag, so the source has no end tag for the element
+   * or its ancestors.
+   */
+  plaintext?: boolean;
 };
 
 export type Node = NodeText | NodeTag;
@@ -180,6 +187,12 @@ export const parser = (html: string, options: Options = {}): Node[] => {
         end: locationTracker.getPosition(parser.endIndex),
       };
       lastOpenTagEndIndex = parser.endIndex;
+    }
+
+    // Same condition as htmlparser2's tokenizer: in HTML mode outside foreign
+    // content, <plaintext> switches it to plain text until the end of the source.
+    if (!options.xmlMode && tag.toLowerCase() === "plaintext" && !parser.isInForeignContext()) {
+      buf.plaintext = true;
     }
 
     if (Object.keys(attrs).length > 0) {

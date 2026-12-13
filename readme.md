@@ -47,6 +47,8 @@ A tree is an array of strings and element objects. Elements have a `tag` and opt
 
 Valueless attributes are empty strings by default, or `true` with `recognizeNoValueAttribute`. Enabling `sourceLocations` adds a `location` with 1-based start/end line and column positions.
 
+In HTML mode, a `<plaintext>` element outside SVG and MathML has `plaintext: true`. Everything up to the end of the source becomes its content as text, including anything that looks like an end tag, so `posthtml-render` does not add closing tags after it.
+
 ## Options
 
 Pass options as the second argument to `parser(html, options)`:
