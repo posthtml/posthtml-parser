@@ -71,6 +71,54 @@ test("should expose CDATA text without markers with recognizeCDATA", () => {
   assert.deepEqual(tree, expected);
 });
 
+test("should mark plaintext that runs to the end of the source", () => {
+  assert.deepEqual(parser('<div><plaintext title="a">x</plaintext></div><b>y</b>'), [
+    {
+      tag: "div",
+      content: [{ tag: "plaintext", plaintext: true, attrs: { title: "a" }, content: ["x</plaintext></div><b>y</b>"] }],
+    },
+  ]);
+  assert.deepEqual(parser("<div><plaintext>x"), [
+    { tag: "div", content: [{ tag: "plaintext", plaintext: true, content: ["x"] }] },
+  ]);
+});
+
+test("should mark plaintext regardless of tag case and lowerCaseTags", () => {
+  assert.deepEqual(parser("<PLAINTEXT>x"), [{ tag: "PLAINTEXT", plaintext: true, content: ["x"] }]);
+  assert.deepEqual(parser("<PlainText>x", { lowerCaseTags: true }), [
+    { tag: "plaintext", plaintext: true, content: ["x"] },
+  ]);
+});
+
+test("should mark plaintext even when written as self-closing", () => {
+  // HTML mode ignores the self-closing slash outside foreign content.
+  assert.deepEqual(parser("<plaintext />x"), [{ tag: "plaintext", plaintext: true, content: ["x"] }]);
+});
+
+test("should not mark plaintext inside foreign content, raw text or XML", () => {
+  assert.deepEqual(parser("<svg><plaintext>x</plaintext></svg><p>y</p>"), [
+    { tag: "svg", content: [{ tag: "plaintext", content: ["x"] }] },
+    { tag: "p", content: ["y"] },
+  ]);
+  // htmlparser2 matches integration points by name, so this is the spelling it
+  // recognizes when tag names keep their source case.
+  assert.deepEqual(parser("<svg><foreignobject><plaintext>x</plaintext></foreignobject></svg>"), [
+    { tag: "svg", content: [{ tag: "foreignobject", content: [{ tag: "plaintext", content: ["x"] }] }] },
+  ]);
+  assert.deepEqual(parser("<div><plaintext>x</plaintext></div>", { xmlMode: true }), [
+    { tag: "div", content: [{ tag: "plaintext", content: ["x"] }] },
+  ]);
+  assert.deepEqual(parser("<iframe><plaintext>x</plaintext></iframe>"), [
+    { tag: "iframe", content: ["<plaintext>x</plaintext>"] },
+  ]);
+});
+
+test("should not mark plaintext-like tag names", () => {
+  assert.deepEqual(parser('<plaintext-x class="a">x</plaintext-x>'), [
+    { tag: "plaintext-x", attrs: { class: "a" }, content: ["x"] },
+  ]);
+});
+
 test("should be parse tag with escape object in attribute", () => {
   const html =
     '<button data-bem="{&quot;button&quot;:{&quot;checkedView&quot;:&quot;extra&quot;}}"' + ' type="submit"></button>';

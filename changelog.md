@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Bug Fixes
+
+* Mark `<plaintext>` in HTML mode outside SVG/MathML with `plaintext: true`. Everything up to the end of the source is the element's text content, including text that looks like an end tag. `posthtml-render` 3.1.2 uses the flag to reproduce the source instead of appending `</plaintext>` and other closing tags. Trees from earlier parsers have no flag and keep their behavior.
+
 ## 0.13.1 (2026-12-03)
 
 ### Bug Fixes
