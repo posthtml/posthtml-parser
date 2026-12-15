@@ -1,7 +1,9 @@
 "use strict";
 
-// HTML recovery rules and tag sets for compatibility with htmlparser2 12.
-// See LICENSE-htmlparser2. All names are compared after applying parser options.
+// HTML recovery rules and tag sets.
+// The implicit-close table and the void-element list are taken verbatim from
+// htmlparser2's Parser.ts (MIT); the remaining sets follow the HTML standard.
+// See LICENSE-htmlparser2. Names are compared after applying parser options.
 const voidTags = new Set([
   "area",
   "base",
