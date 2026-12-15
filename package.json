@@ -29,6 +29,8 @@
   "scripts": {
     "build": "rm -rf dist && tsc",
     "dev": "tsc --watch",
+    "bench": "node bench/time.cjs",
+    "bench:htmlnano": "node bench/time.cjs --htmlnano artifacts/htmlnano",
     "test": "npm run build && npm run test:coverage",
     "test:unit": "node --test test/core.test.cjs",
     "test:engine": "node --test test/engine.test.cjs && node test/package.cjs ../src/engine && node bench/diff.cjs --matrix",

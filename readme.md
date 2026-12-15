@@ -75,6 +75,8 @@ parser('<?php echo "Hello"; ?>', {
 
 ## Contributing
 
+Run `npm run bench` after `npm ci` to compare the current parser and the experimental engine on the [included HTML fixtures](bench/fixtures). See the [benchmark guide](bench/README.md#run-the-speed-benchmark) for additional datasets and timing details.
+
 See [contributing and release instructions](https://github.com/posthtml/posthtml-parser/blob/master/.github/CONTRIBUTING.md) for development commands, commit guidelines, and publishing.
 
 Maintainer: [Ivan Voischev](mailto:voischev.ivan@ya.ru).

@@ -5,7 +5,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { parseArgs } = require("node:util");
-const { corpus, difference } = require("./inputs.cjs");
+const { corpus, difference, fixtures } = require("./inputs.cjs");
 const { parse, Unsupported } = require("../src/engine");
 const { parser } = require("../dist");
 const exceptions = require("./known-differences.json");
@@ -84,7 +84,7 @@ function check(label, inputs, defaults) {
 }
 
 check("PostHTML", suiteInputs());
-const groups = {};
+const groups = { fixtures: fixtures() };
 for (const revision of ["12.0.0", "133f4c6e"]) {
     const { inputs, events } = require(`../test/fixtures/upstream-${revision}.json`);
     groups[revision] = inputs.map((html) => ({ html }));

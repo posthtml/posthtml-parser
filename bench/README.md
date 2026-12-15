@@ -90,10 +90,59 @@ the unmodified [WHATWG named character reference table](https://html.spec.whatwg
 [license](../src/engine/LICENSE-WHATWG)). It is loaded on demand, not downloaded
 at install time.
 
-## Real inputs and timings
+## Run the speed benchmark
 
-See the [2026-12-15 htmlnano comparison](results/2026-12-15-htmlnano.md) for
-per-page parser timings and byte comparisons on a separate 20-page corpus.
+After `npm ci`, the default benchmark runs offline from the repository root:
+
+```sh
+npm run bench
+npm run bench -- --rounds 21
+npm run bench -- --core ../posthtml
+```
+
+The [HTML fixtures](fixtures/) cover multilingual prose, attribute-heavy
+catalog markup, a table-based email, SVG/MathML, raw text and a PostHTML
+template. Add a UTF-8 `.html` file there to include it in both the benchmark
+and the eight-mode AST comparison in `npm run test:engine`. CI checks the
+trees, not elapsed time. The default benchmark also runs synthetic stress
+cases for nesting, stray closing tags, attributes, raw text and comments.
+
+Each row gives median milliseconds, the adapter-to-prototype speed ratio
+and their throughput in decimal MB/s. `bare` is htmlparser2 with the same
+case/entity options and only an end callback, **without building a tree**.
+The benchmark fails before timing a group if the two trees differ.
+`--core` adds a synchronous `process()` with an identity walk and `.html`
+access; it needs a working PostHTML checkout with dependencies installed.
+
+There are three warmups. Each round rotates the variant order and the
+starting file for named inputs. Small fixtures are parsed 500 times per
+batch, with the time divided by 500. The `all` row is the median of the
+round totals, not the sum of the per-file medians.
+
+### Archived htmlnano pages
+
+To compare parser speed on the [20 historical documents](results/2026-12-15-htmlnano.md),
+use the original HTML files at the root of the `build` artifact. While the
+artifact is available, GitHub CLI can extract it:
+
+```sh
+gh run download 49350197879 -R maltsev/html-minifiers-benchmark -n build -D artifacts/htmlnano
+npm run bench:htmlnano
+```
+
+For an existing, unpacked snapshot elsewhere:
+
+```sh
+npm run bench -- --htmlnano /path/to/build
+```
+
+The runner verifies the [20 input hashes](results/2026-12-15-htmlnano-inputs.json)
+before parsing. It ignores the minified subdirectories, uses 21 measured
+rounds by default and reports each page plus the full set. This measures
+parsing only; it does not install or run the htmlnano minifier. The snapshot
+is external to Git and is not required by `npm run bench` or `npm run check`.
+
+### Extended corpus
 
 Place the following repositories under `STUDY`. Only the HTML files are needed.
 
@@ -112,14 +161,5 @@ node bench/time.cjs --corpus "$STUDY" --rounds 9 --core ../posthtml
 
 Each directory is sorted independently; even indices are the development
 subset and odd indices the comparison subset. The latter is a fixed split,
-not fresh unseen data after the first run. Without `--corpus`, the timing
-script runs synthetic inputs only. `--core` is optional and requires a working
-PostHTML checkout with dependencies installed.
-
-Times are median milliseconds per group of preloaded strings after three
-warmups, rotating the order of variants. Template batches are repeated 100
-times and divided by 100. `reference` and `engine` produce ASTs and must
-agree on every timed input. `bare` is htmlparser2 with the same case/entity
-options but only an end callback, **without building a tree**. Pipeline rows
-compare full synchronous `process()` calls with an identity walk and `.html`
-access. Do not equate these numbers with a complete application build.
+not fresh unseen data after the first run. Template batches are repeated
+100 times and divided by 100.

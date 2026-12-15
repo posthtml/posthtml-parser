@@ -2,6 +2,33 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { createHash } = require("node:crypto");
+
+function fixtures() {
+    const dir = path.join(__dirname, "fixtures");
+    const files = fs.readdirSync(dir).filter((file) => file.endsWith(".html")).sort();
+    if (!files.length) throw new Error(`No benchmark fixtures in ${dir}`);
+    return files.map((name) => {
+        const html = fs.readFileSync(path.join(dir, name), "utf8");
+        if (!html.trim()) throw new Error(`Empty benchmark fixture: ${name}`);
+        return { name, html };
+    });
+}
+
+// The upstream artifact also contains minified versions of the same files.
+// Only use the original documents, in the order of the recorded benchmark.
+function htmlnano(dir) {
+    const hashes = require("./results/2026-12-15-htmlnano-inputs.json");
+    return Object.entries(hashes).map(([name, expected]) => {
+        const file = path.join(dir, name);
+        if (!fs.existsSync(file)) throw new Error(`Missing ${file}. See bench/README.md for the htmlnano inputs.`);
+        const bytes = fs.readFileSync(file);
+        if (createHash("sha256").update(bytes).digest("hex") !== expected) {
+            throw new Error(`SHA-256 mismatch for ${file}: expected the December 2026 htmlnano snapshot`);
+        }
+        return { name, html: bytes.toString("utf8") };
+    });
+}
 
 // Keep the same split in correctness and timing runs. Index each repository
 // separately so adding the expressions corpus cannot change the include split.
@@ -54,4 +81,4 @@ function show(value) {
     return String(value);
 }
 
-module.exports = { corpus, difference };
+module.exports = { corpus, difference, fixtures, htmlnano };
