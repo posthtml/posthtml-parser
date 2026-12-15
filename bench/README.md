@@ -92,6 +92,9 @@ at install time.
 
 ## Real inputs and timings
 
+See the [2026-12-15 htmlnano comparison](results/2026-12-15-htmlnano.md) for
+per-page parser timings and byte comparisons on a separate 20-page corpus.
+
 Place the following repositories under `STUDY`. Only the HTML files are needed.
 
 | Directory | Repository | Commit |

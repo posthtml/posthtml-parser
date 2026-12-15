@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Development
+
+* On the [20-page htmlnano benchmark](bench/results/2026-12-15-htmlnano.md), the experimental parser built the same trees as 0.13.2 in 111.40 ms instead of 205.23 ms (1.84× as fast). Both minification profiles produced byte-identical output for every page. HTML-only minification took 5.95% less time; the full `max` preset showed no consistent speedup. The prototype is not the package entry point.
+
 ## 0.13.2 (2026-12-13)
 
 ### Bug Fixes
