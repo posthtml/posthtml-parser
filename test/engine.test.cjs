@@ -1,0 +1,166 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+const { parser, Unsupported } = require("../src/engine");
+const { difference } = require("../bench/inputs.cjs");
+
+// Run the existing public contract against the prototype, not the adapter.
+process.env.POSTHTML_PARSER_PACKAGE = require.resolve("../src/engine");
+require("./core.test.cjs");
+
+test("a deep miss does not corrupt repeated names, forms or foreign contexts", () => {
+    const depth = 4000;
+    const html =
+        "<svg><foreignObject><form>" +
+        "<div>".repeat(depth) +
+        "</missing><form>".repeat(depth) +
+        "<i>x</i>" +
+        "</div>".repeat(depth) +
+        "</form></foreignObject><path/></svg><script><b>text</b></script>";
+    const [svg, script] = parser(html);
+    let node = svg.content[0].content[0];
+    assert.equal(node.tag, "form");
+    for (let i = 0; i < depth; i++) {
+        assert.equal(node.content.length, 1);
+        node = node.content[0];
+        assert.equal(node.tag, "div");
+    }
+    assert.deepEqual(node.content, [{ tag: "i", content: ["x"] }]);
+    assert.deepEqual(svg.content[1], { tag: "path" });
+    assert.deepEqual(script, { tag: "script", content: ["<b>text</b>"] });
+});
+
+test("HTML named references match the complete WHATWG table as text and attributes", () => {
+    const names = require("../src/engine/entities.json");
+    assert.equal(Object.keys(names).length, 2231);
+    for (const [name, { characters }] of Object.entries(names)) {
+        const [node] = parser(`<b title="${name}">${name}</b>`, { decodeEntities: true });
+        assert.equal(node.attrs.title, characters, name);
+        assert.deepEqual(node.content, [characters], name);
+    }
+});
+
+test("top-level entity boundaries, legacy suffixes and XML references", () => {
+    const decodeEntities = true;
+    assert.deepEqual(parser("a&Afr;&#x1D504;&acE;", { decodeEntities }), ["a", "\ud835", "\udd04", "𝔄", "∾", "̳"]);
+    const html = '<x a="&copy=1 &ampx &copy!">&copycat &#128; &#0; &#xD800; &#1114112;</x>';
+    assert.deepEqual(parser(html, { decodeEntities }), [
+        { tag: "x", attrs: { a: "&copy=1 &ampx ©!" }, content: ["©cat € � � �"] },
+    ]);
+    assert.deepEqual(parser("&amp;&amp &#128; &copy;", { decodeEntities, xmlMode: true }), [
+        "&",
+        "&amp ",
+        "\x80",
+        " &copy;",
+    ]);
+    assert.deepEqual(parser("<title><&copy &copy;</title><script>&copy;</script>", { decodeEntities }), [
+        { tag: "title", content: ["<&copy ©"] },
+        { tag: "script", content: ["&copy;"] },
+    ]);
+});
+
+test("attribute scanning keeps duplicate, slash and equals rules separate", () => {
+    assert.deepEqual(parser('<a =x //id="one" id="two" href=/a/b/>'), [
+        { tag: "a", attrs: { "=x": "", id: "one", href: "/a/b/" } },
+    ]);
+    assert.deepEqual(
+        parser('<input A="no" a b="" __proto__="x">', {
+            lowerCaseAttributeNames: true,
+            recognizeNoValueAttribute: true,
+        }),
+        [{ tag: "input", attrs: { a: true, b: "" } }],
+    );
+});
+
+test("foreign content uses canonical SVG names for matching and lower case for output", () => {
+    const tree = parser("<svg><foreignObject><p>foo</foreignObject><linearGradient/></svg>", { lowerCaseTags: true });
+    assert.deepEqual(tree, [
+        {
+            tag: "svg",
+            content: [{ tag: "foreignobject", content: [{ tag: "p", content: ["foo"] }] }, { tag: "lineargradient" }],
+        },
+    ]);
+    assert.deepEqual(parser("<foreignObject><svg></foreignObject><path/>", { lowerCaseTags: true }), [
+        { tag: "foreignobject", content: [{ tag: "svg", content: [{ tag: "path" }] }] },
+    ]);
+});
+
+test("HTML recognizes mixed-case SVG and MathML without rewriting the source names", () => {
+    for (const tag of ["SVG", "MaTh"]) {
+        const tree = parser(`<${tag}><plaintext></plaintext><g/></${tag.toLowerCase()}><p>after</p>`);
+        assert.deepEqual(tree, [
+            { tag, content: [{ tag: "plaintext" }, { tag: "g" }] },
+            { tag: "p", content: ["after"] },
+        ]);
+    }
+    const nested = parser("<SVG><math><SvG/></MATH><path/></svg><plaintext>raw");
+    assert.deepEqual(nested, [
+        { tag: "SVG", content: [{ tag: "math", content: [{ tag: "SvG" }] }, { tag: "path" }] },
+        { tag: "plaintext", plaintext: true, content: ["raw"] },
+    ]);
+    assert.deepEqual(parser("<SVG></svg><p/>", { xmlMode: true }), [{ tag: "SVG", content: [{ tag: "p" }] }]);
+});
+
+test("case folding, entity decoding and locations work together in XML", () => {
+    const tree = parser('<?x?><Root VALUE="1 &amp; 2" flag/>', {
+        xmlMode: true,
+        lowerCaseTags: true,
+        lowerCaseAttributeNames: true,
+        sourceLocations: true,
+        recognizeNoValueAttribute: true,
+        decodeEntities: true,
+    });
+    assert.deepEqual(tree, [
+        {
+            tag: "root",
+            attrs: { value: "1 & 2", flag: true },
+            location: { start: { line: 1, column: 6 }, end: { line: 1, column: 35 } },
+        },
+    ]);
+});
+
+test("malformed comments and unmatched end tags preserve text boundaries", () => {
+    assert.deepEqual(parser("<!-->x<!--->y<!--a--!>"), ["<!---->", "x", "<!---->", "y", "<!--a-->"]);
+    assert.deepEqual(parser("a</>b</ wrong>c</"), ["a", "b", "<!-- wrong-->", "c", "</"]);
+    assert.deepEqual(parser("</><?pi?>"), ["<!--?pi?-->"]);
+    assert.deepEqual(parser("a<!-- foo--!"), ["a", "<!-- foo-->"]);
+    assert.deepEqual(parser("<a><b>content</a></p></br>"), [
+        { tag: "a", content: [{ tag: "b", content: ["content"] }] },
+        { tag: "p" },
+        { tag: "br" },
+    ]);
+});
+
+test("unterminated declarations and CDATA have separate HTML and XML recovery rules", () => {
+    assert.deepEqual(parser("<x><![CDATA[unfinished"), [{ tag: "x", content: ["<!--[CDATA[unfinished-->"] }]);
+    assert.deepEqual(parser("<x>text<!DOCTYPE"), [{ tag: "x", content: ["text"] }]);
+    assert.deepEqual(parser("<![CDATA[multi\nline", { xmlMode: true }), ["multi\nline"]);
+    assert.deepEqual(parser("<![CDATA[", { xmlMode: true }), []);
+    assert.deepEqual(parser("<?abc no end", { xmlMode: true }), ["abc no end"]);
+    assert.deepEqual(parser("<!unfinished", { xmlMode: true }), ["unfinished"]);
+});
+
+test("locations count UTF-16 columns and restore HTML after a self-closing SVG", () => {
+    const tree = parser("😀<svg/>\r\n<p>a<div>b", { sourceLocations: true });
+    assert.deepEqual(tree[1].location, { start: { line: 1, column: 3 }, end: { line: 1, column: 8 } });
+    assert.deepEqual(tree[3].location, { start: { line: 2, column: 1 }, end: { line: 2, column: 4 } });
+    assert.deepEqual(tree[4].location, { start: { line: 2, column: 5 }, end: { line: 2, column: 10 } });
+});
+
+test("unfinished tags do not leak fragments at EOF", () => {
+    for (const [input, [, expected]] of Object.entries(require("../bench/known-differences.json"))) {
+        assert.deepEqual(parser(input), expected, input);
+    }
+});
+
+test("a custom tokenizer is explicitly unsupported rather than silently ignored", () => {
+    assert.throws(() => parser("<p>x", { Tokenizer: class {} }), Unsupported);
+});
+
+test("comparison checks empty content and attribute order even in deep documents", () => {
+    const a = parser("<div>".repeat(4000) + "<x a b>");
+    const b = parser("<div>".repeat(4000) + "<x b a>");
+    assert.match(difference(a, b), /attribute order/);
+    assert.match(difference([{ tag: "x" }], [{ tag: "x", content: [] }]), /keys/);
+});
