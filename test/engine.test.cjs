@@ -33,12 +33,23 @@ test("a deep miss does not corrupt repeated names, forms or foreign contexts", (
 
 test("HTML named references match the complete WHATWG table as text and attributes", () => {
     const names = require("../src/engine/entities.json");
+    const source = require("../src/engine/entities.source.json");
     assert.equal(Object.keys(names).length, 2231);
-    for (const [name, { characters }] of Object.entries(names)) {
+    for (const [name, characters] of Object.entries(names)) {
+        assert.equal(source[name].characters, characters, name);
         const [node] = parser(`<b title="${name}">${name}</b>`, { decodeEntities: true });
         assert.equal(node.attrs.title, characters, name);
         assert.deepEqual(node.content, [characters], name);
     }
+});
+
+test("the compact entity table is a faithful projection of the WHATWG snapshot", () => {
+    const names = require("../src/engine/entities.json");
+    const source = require("../src/engine/entities.source.json");
+    assert.deepEqual(Object.keys(names), Object.keys(source));
+    for (const [name, entry] of Object.entries(source)) assert.equal(names[name], entry.characters, name);
+    // `codepoints` are deliberately not shipped: the engine never reads them.
+    assert.ok(Object.values(names).every((value) => typeof value === "string"));
 });
 
 test("top-level entity boundaries, legacy suffixes and XML references", () => {

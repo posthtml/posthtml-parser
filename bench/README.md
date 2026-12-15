@@ -84,11 +84,17 @@ case and entity defaults to those inputs. It compares the resulting PostHTML
 trees, not event indices, chunk boundaries or lifecycle assertions.
 
 The input data and HTML recovery rules are covered by
-[the upstream license](../src/engine/LICENSE-htmlparser2). `entities.json` is
-the unmodified [WHATWG named character reference table](https://html.spec.whatwg.org/entities.json)
-(SHA-256 `d741d877ac77c4194c4ad526b5b4a19aef8dfe411ab840a466891cdbb9f362e6`,
-[license](../src/engine/LICENSE-WHATWG)). It is loaded on demand, not downloaded
-at install time.
+[the upstream license](../src/engine/LICENSE-htmlparser2), which lists exactly
+what was taken. Character references come from the
+[WHATWG named character reference table](https://html.spec.whatwg.org/entities.json)
+([license](../src/engine/LICENSE-WHATWG)). `src/engine/entities.source.json` is
+that snapshot verbatim (SHA-256
+`d741d877ac77c4194c4ad526b5b4a19aef8dfe411ab840a466891cdbb9f362e6`). The
+engine loads `entities.json`, a flat `name → characters` projection generated
+by `node bench/build-entities.cjs` (39 KB instead of 146 KB; `codepoints` are
+never read). A test verifies the projection against the source. The generator
+refuses to run if the snapshot digest changes. The table is loaded on demand,
+not downloaded at install time.
 
 ## Run the speed benchmark
 

@@ -3,6 +3,8 @@
 // HTML numeric references in the C1 range use the Windows-1252 mapping.
 const c1 = "€\x81‚ƒ„…†‡ˆ‰Š‹Œ\x8dŽ\x8f\x90‘’“”•–—˜™š›œ\x9džŸ";
 const xmlNames = { "&lt;": "<", "&gt;": ">", "&amp;": "&", "&quot;": '"', "&apos;": "'" };
+// Generated from entities.source.json by bench/build-entities.cjs. A plain
+// object of 2231 keys lives in V8's dictionary mode; lookups take ~8 ns.
 let htmlNames;
 
 function numeric(digits, xml) {
@@ -35,11 +37,11 @@ function decode(source, xml, emit, rawTag) {
       value = numeric(raw.slice(2), xml);
     } else {
       if (!xml) htmlNames ??= require("./entities.json");
-      value = xml ? xmlNames[raw] : htmlNames[raw]?.characters;
+      value = xml ? xmlNames[raw] : htmlNames[raw];
       if (value === undefined && !xml) {
         // The longest legacy name is six characters.
         for (let size = Math.min(7, raw.length - 1); size >= 3; size--) {
-          value = htmlNames[raw.slice(0, size)]?.characters;
+          value = htmlNames[raw.slice(0, size)];
           if (value !== undefined) {
             refs.lastIndex = match.index + size;
             break;

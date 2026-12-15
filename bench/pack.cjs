@@ -12,7 +12,12 @@ const target = path.resolve(__dirname, "../artifacts/engine");
 fs.mkdirSync(target, { recursive: true });
 const pkg = fs.mkdtempSync(path.join(target, "private-"));
 try {
-    fs.cpSync(path.resolve(__dirname, "../src/engine"), pkg, { recursive: true });
+    fs.cpSync(path.resolve(__dirname, "../src/engine"), pkg, {
+        recursive: true,
+        // Only the generated table ships; the verbatim WHATWG snapshot is
+        // a build input for bench/build-entities.cjs and the projection test.
+        filter: (file) => path.basename(file) !== "entities.source.json",
+    });
     fs.copyFileSync(path.resolve(__dirname, "../license"), path.join(pkg, "license"));
     fs.writeFileSync(
         path.join(pkg, "package.json"),
