@@ -30,19 +30,25 @@ adding `--render <render.tgz>` to test the dependency-free renderer as well.
 ```sh
 npm run check
 npm run test:engine
+npm run test:fuzz
+npm run test:fuzz -- --seed 12345 --runs 1000
 node bench/diff.cjs --verbose 3
 node bench/shrink.cjs /path/to/failing.html
 ```
 
-`check` runs both the existing package checks and `test:engine`. The latter
-executes the original PostHTML assertions against the prototype, adds engine
-regressions, checks CommonJS and ESM and runs the differential matrix. Build the
-reference with `npm run build` first if `npm ci` was run with `--ignore-scripts`.
+`check` includes `test:engine` and `test:fuzz`. Build the reference with
+`npm run build` first if `npm ci` was run with `--ignore-scripts`.
+`test:engine` runs the public contract and engine regressions, checks CommonJS
+and ESM and runs the differential matrix. CI repeats this against separate
+production installs of the adapter and the private engine on every runtime.
+On Node 24, `test:engine:coverage` measures the engine separately from the
+adapter. `coverage/engine/` must report 100% statements, functions and lines
+and at least 95% branches before fuzzing starts.
 
 The differential check replays the PostHTML suite's captured `(html, options)`
 pairs and the strings in `test/fixtures/upstream-*.json`. It checks actual tree
-shape, including attribute order, text boundaries and locations, before any
-renderer can mutate the tree. `--matrix` adds XML, positions, lowercasing,
+shape, including node and attribute key order, text boundaries and locations,
+before rendering. `--matrix` adds XML, positions, lowercasing,
 valueless attributes, self-closing tags, CDATA and entity decoding separately.
 Unexpected mismatches, unsupported inputs or an empty selection fail the run.
 `--strict` also fails on known differences.
@@ -52,11 +58,36 @@ truncated inputs from the development suite. Version 12.0.0 emits part of an
 unfinished tag as text. The prototype discards it, like the newer tokenizer.
 This list does not suppress other inputs ending in a partial tag.
 
-One deliberate difference outside the captured inputs: in HTML mode the
-prototype recognizes SVG and MathML boundaries independently of tag casing.
-For example, `<SVG><plaintext></plaintext></SVG><p>after</p>` preserves `SVG`
-and the following paragraph. The reference treats `</plaintext>` and the
-rest of this input as literal text. XML matching remains case-sensitive.
+### Differential fuzzing
+
+On Node 24, two fixed seeds each generate 7,200 strings per alphabet. Each
+string runs with 33 option sets, for 950,400 tree comparisons. The first
+failure prints the seed, iteration, input, options and error. To reproduce it,
+pass the reported seed and iteration as `--seed` and `--runs`.
+
+- **Strict** compares directly with the unmodified adapter.
+- **Full** adds mixed-case foreign roots, truncated tags and combinations that
+  expose adapter bugs. A [test-only tokenizer](fuzz-reference.cjs) adjusts
+  four event behaviors on the reference side before the adapter builds its
+  tree. The expected tree is independent of the prototype. Both modes compare
+  the entire original input, with no skipped cases or matching by substring.
+
+The four differences proposed for PostHTML 1.0 are:
+
+1. In HTML, `<SVG>` and `<MaTh>` establish foreign content while preserving
+   spelling. This affects the whole subtree: `/>` closes elements, `<script>`
+   and `<plaintext>` allow child elements, and CDATA retains its delimiters.
+   XML remains case-sensitive by default.
+2. Incomplete tags such as `<scr` and `<x/` do not leak trailing text. Open
+   ancestors retain the end positions reported by the adapter.
+3. With entity decoding, `&Afr;<![CDATA[x]]>` no longer wraps the second
+   UTF-16 unit of the reference in an extra CDATA section.
+4. Skipped end-tag data cannot disguise the next comment, directive or text.
+   For example, `</x/<!y><!--c-->` preserves `<!--c-->` and `</x ><?php x?>`
+   honors a configured PHP directive. Existing element positions are preserved.
+
+Only the fuzz reference uses tokenizer internals. Review it when changing
+the adapter dependency; the fixed corpus always uses the unmodified adapter.
 
 ### Upstream fixtures
 
@@ -83,9 +114,9 @@ with their options. The differential check applies htmlparser2's implicit
 case and entity defaults to those inputs. It compares the resulting PostHTML
 trees, not event indices, chunk boundaries or lifecycle assertions.
 
-The input data and HTML recovery rules are covered by
-[the upstream license](../src/engine/LICENSE-htmlparser2), which lists exactly
-what was taken. Character references come from the
+PostHTML applies local HTML recovery rules to the top of the stack and keeps
+legacy void elements for compatibility. It does not implement a browser's
+full tree-construction algorithm. Character references come from the
 [WHATWG named character reference table](https://html.spec.whatwg.org/entities.json)
 ([license](../src/engine/LICENSE-WHATWG)). `src/engine/entities.source.json` is
 that snapshot verbatim (SHA-256

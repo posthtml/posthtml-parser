@@ -37,7 +37,11 @@ function checkParser(parser) {
 }
 
 async function main() {
-  const entry = require.resolve(process.argv[2] || process.env.POSTHTML_PARSER_PACKAGE || "..");
+  const entry = require.resolve(
+    process.argv[2] === "--engine"
+      ? process.env.POSTHTML_ENGINE_PACKAGE || "../src/engine"
+      : process.argv[2] || process.env.POSTHTML_PARSER_PACKAGE || "..",
+  );
   checkParser(require(entry).parser);
   checkParser((await import(pathToFileURL(entry).href)).parser);
   console.log("Package checks passed (CommonJS and native ESM).");

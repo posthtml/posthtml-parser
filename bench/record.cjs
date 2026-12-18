@@ -4,7 +4,7 @@
 // the current parser and records every (html, options) pair for bench/diff.cjs.
 const fs = require("node:fs");
 
-const real = require("../dist");
+const real = require(process.env.POSTHTML_RECORD_ADAPTER);
 const seen = new Set();
 const serialize = (pair) =>
     JSON.stringify(pair, (key, value) =>

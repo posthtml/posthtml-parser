@@ -1,0 +1,11 @@
+{
+  "all": true,
+  "include": ["src/engine/**/*.js"],
+  "reports-dir": "coverage/engine",
+  "reporter": ["lcov", "text"],
+  "check-coverage": true,
+  "statements": 100,
+  "functions": 100,
+  "lines": 100,
+  "branches": 95
+}

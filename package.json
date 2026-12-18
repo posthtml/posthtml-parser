@@ -33,7 +33,9 @@
     "bench:htmlnano": "node bench/time.cjs --htmlnano artifacts/htmlnano",
     "test": "npm run build && npm run test:coverage",
     "test:unit": "node --test test/core.test.cjs",
-    "test:engine": "node --test test/engine.test.cjs && node test/package.cjs ../src/engine && node bench/diff.cjs --matrix",
+    "test:engine": "node --test test/engine.test.cjs && node test/package.cjs --engine && node bench/diff.cjs --matrix",
+    "test:engine:coverage": "c8 --config bench/c8.json npm run test:engine",
+    "test:fuzz": "node bench/fuzz.cjs",
     "pack:engine": "node bench/pack.cjs",
     "test:coverage": "c8 node --test test/core.test.cjs",
     "test:package": "node test/package.cjs",
@@ -41,7 +43,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test/types/tsconfig.json",
     "typecheck:minimum": "npm exec --yes --package=typescript@5.3.3 -- tsc --noEmit -p test/types/tsconfig.json",
-    "check": "npm run build && npm run lint && npm run typecheck && npm run typecheck:minimum && npm run test:coverage && npm run test:package && npm run test:engine",
+    "check": "npm run build && npm run lint && npm run typecheck && npm run typecheck:minimum && npm run test:coverage && npm run test:package && npm run test:engine:coverage && npm run test:fuzz",
     "prepublishOnly": "npm run check"
   },
   "files": [

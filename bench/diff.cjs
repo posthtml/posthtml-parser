@@ -6,8 +6,9 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { parseArgs } = require("node:util");
 const { corpus, difference, fixtures } = require("./inputs.cjs");
-const { parse, Unsupported } = require("../src/engine");
-const { parser } = require("../dist");
+const { parse, Unsupported } = require(process.env.POSTHTML_ENGINE_PACKAGE || "../src/engine");
+const adapter = require.resolve(process.env.POSTHTML_PARSER_PACKAGE || "../dist");
+const { parser } = require(adapter);
 const exceptions = require("./known-differences.json");
 
 const { values } = parseArgs({
@@ -28,6 +29,7 @@ function suiteInputs() {
         const env = {
             ...process.env,
             POSTHTML_PARSER_PACKAGE: path.join(__dirname, "record.cjs"),
+            POSTHTML_RECORD_ADAPTER: adapter,
             POSTHTML_RECORD_FILE: record,
         };
         execFileSync(process.execPath, ["--test", path.join(__dirname, "../test/core.test.cjs")], { env });
