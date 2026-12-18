@@ -32,6 +32,7 @@ jobs:
 
       - name: Build, lint, check types and run tests
         run: npm run check
+        timeout-minutes: 10
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7.0.2
@@ -40,18 +41,30 @@ jobs:
           path: |
             coverage/lcov.info
             coverage/lcov-report/
+            coverage/engine/lcov.info
+            coverage/engine/lcov-report/
           if-no-files-found: error
 
-      - name: Pack npm artifact
+      - name: Pack adapter and private engine
         run: |
           mkdir artifacts
           npm pack --ignore-scripts --pack-destination artifacts
+          npm run pack:engine
+
+      - name: Compile isolated CommonJS and ESM consumers of the private engine
+        run: |
+          mkdir "$RUNNER_TEMP/typed"
+          cp test/types/engine.{cts,mts} "$RUNNER_TEMP/typed/"
+          cd "$RUNNER_TEMP/typed"
+          echo '{"private":true}' > package.json
+          npm install --ignore-scripts --omit=dev "$GITHUB_WORKSPACE"/artifacts/engine/*.tgz
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --strict --noEmit --module NodeNext --target ES2022 engine.cts engine.mts
 
       - name: Upload npm artifact
         uses: actions/upload-artifact@v7.0.2
         with:
           name: npm-package
-          path: artifacts/*.tgz
+          path: artifacts/**/*.tgz
           if-no-files-found: error
 
   runtime:
@@ -91,3 +104,12 @@ jobs:
 
       - name: Check CommonJS and ESM loading
         run: npm run test:package
+
+      - name: Check the isolated engine against the installed adapter
+        env:
+          POSTHTML_ENGINE_PACKAGE: ${{ runner.temp }}/engine/node_modules/posthtml-parser
+        run: |
+          mkdir "$RUNNER_TEMP/engine"
+          echo '{"private":true}' > "$RUNNER_TEMP/engine/package.json"
+          npm install --prefix "$RUNNER_TEMP/engine" --ignore-scripts --omit=dev "$GITHUB_WORKSPACE"/artifacts/engine/*.tgz
+          npm run test:engine

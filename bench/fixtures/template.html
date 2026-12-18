@@ -1,0 +1,23 @@
+<extends src="layouts/base.html">
+  <block name="title">Welcome, {{ user.name }}!</block>
+  <block name="content">
+    <!-- Navigation comes from a shared partial. -->
+    <include src="partials/nav.html" locals='{"active":"inbox"}'></include>
+    <if condition="messages.length > 0">
+      <MessageList data-count="{{ messages.length }}" aria-live="polite">
+        <each loop="message, index in messages">
+          <MessageCard :item="message" data-index="{{ index }}">
+            <a href="/messages/{{ message.id }}">{{ message.subject }}</a>
+            <time datetime="{{ message.date }}">{{ message.label }}</time>
+          </MessageCard>
+        </each>
+      </MessageList>
+    </if>
+    <else>
+      <p class="empty">No new messages.</p>
+    </else>
+    <template id="notice">
+      <aside role="status"><slot name="body"></slot></aside>
+    </template>
+  </block>
+</extends>

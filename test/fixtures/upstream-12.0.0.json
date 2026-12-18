@@ -1,0 +1,641 @@
+{
+  "inputs": [
+    "\n",
+    " ",
+    "!",
+    "\"",
+    "#",
+    "%",
+    "&",
+    "'",
+    "*",
+    "+",
+    "-",
+    ".",
+    "/",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "8",
+    "9",
+    ":",
+    ";",
+    "<",
+    "=",
+    ">",
+    "?",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "S",
+    "T",
+    "V",
+    "W",
+    "Y",
+    "[",
+    "]",
+    "_",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "k",
+    "l",
+    "m",
+    "n",
+    "o",
+    "p",
+    "q",
+    "r",
+    "s",
+    "t",
+    "u",
+    "v",
+    "w",
+    "x",
+    "y",
+    "z",
+    "€",
+    "<!",
+    "<?",
+    "&am",
+    "<!-",
+    "<!>",
+    "</>",
+    "<p>",
+    ">a>",
+    "Foo",
+    "M&M",
+    "bar",
+    "foo",
+    "<!--",
+    "<!->",
+    "<![C",
+    "</p>",
+    "<hr>",
+    "0&#xn",
+    "<!---",
+    "<!DOC",
+    "<div ",
+    "a < b",
+    "hello",
+    "<!--!>",
+    "<!----",
+    "<!--a-",
+    "<![CD>",
+    "<&amp;",
+    "<a foo",
+    "< ></ >",
+    "<!--a--",
+    "<!><!->",
+    "&#53&#53",
+    "<!--a--!",
+    "foo=bar>",
+    "<!DOCTYPE",
+    "<![CDATA[",
+    "p; it up!",
+    "<!--->text",
+    "<!DOCTYPE h",
+    "<__proto__>",
+    "<![CDATA[foo",
+    "<:foo><_bar>",
+    "<?foo><!foo>",
+    "<div></ div>",
+    "<12>text</12>",
+    "<!-- a-b-> -->",
+    "<!DOCTYPEhtml>",
+    "<div aaa=\"a\" >",
+    "<div aaa='a' >",
+    "<div aaa=aaa >",
+    "<div aaaaaaa >",
+    "id=770&#anchor",
+    "<image></image>",
+    "<div>hello</div>",
+    "<![CDATA[ foo ]]>",
+    "<script/><b>x</b>",
+    "<script><</script>",
+    "<xmp /><div></div>",
+    "&timesbar;&timesbar",
+    "<xml><a/><b/></xml>",
+    "<foo /bar></foo bar>",
+    "<plaintext/><b>x</b>",
+    "<plaintext><b>hi</b>",
+    "<style />&apos;<br/>",
+    "<style /><div></div>",
+    "<title /><div></div>",
+    "&NotGreaterFullEqual;",
+    "<iframe /><div></div>",
+    "<script /><div></div>",
+    "<noembed /><div></div>",
+    "<style>body{color:red}",
+    "<title>body{color:red}",
+    "<xmp></xmp><div></div>",
+    "<xmp><div></div></xmp>",
+    "<a foo><b><c><?foo>Yay!",
+    "<noframes /><div></div>",
+    "<script>body{color:red}",
+    "<textarea /><div></div>",
+    "<![CDATA[foo]bar]>baz]]>",
+    "<H1 class=test>adsf</H1>",
+    "<h1 class=test>adsf</h1>",
+    "<hr   ><p>Hold the line.",
+    "<hr / ><p>Hold the line.",
+    "<plaintext /><div></div>",
+    "<select><input></select>",
+    "<xx / ><p>Hold the line.",
+    "<style>safe</style/><img>",
+    "<textarea>body{color:red}",
+    "<title>safe</title/><img>",
+    "<!-foo><!-- --- --><!--foo",
+    "<p < = '' FAIL>stuff</p><a",
+    "<style></style><div></div>",
+    "<style><div></div></style>",
+    "<svg><![CDATA[a<b]]></svg>",
+    "<svg><image></image></svg>",
+    "<textarea>&amp;</textarea>",
+    "<title></title><div></div>",
+    "<title><div></div></title>",
+    "<?target data > injected ?>",
+    "<script>'</title>'</script>",
+    "<script>safe</script/><img>",
+    "<title>the &quot;title&quot",
+    "<math><![CDATA[a<b]]></math>",
+    "<script></script><div></div>",
+    "<script><div></div></script>",
+    "<title>the &quot;title&quot;",
+    "<style>a{}</style>&apos;<br/>",
+    "<h1 class=test class=boo></h1>",
+    "<svg/><script><b>x</b></script>",
+    "<textarea>safe</textarea/><img>",
+    "&AMPel&iacutee&ampeer;s&lter&sum",
+    "<textarea></textarea><div></div>",
+    "<textarea><div></div></textarea>",
+    "<iframe>&amp;<div></div></iframe>",
+    "<noembed>&amp;<div></div></noembed>",
+    "&#x61;&#x62&#99;&#100&#x66g&#x;&#x68",
+    "<noframes>&amp;<div></div></noframes>",
+    "</svg><script><b>not a tag</b></script>",
+    "<img src=gif.com/123/><p>Hold the line.",
+    "<svg><title>&amp;<b>x</b></title></svg>",
+    "<!-- --!><img src=x onerror=alert(1)>-->",
+    "<![CDATA><![CDATA[[]]sdaf]]><![CDATA[foo",
+    "<foo bar=&amp; baz=\"&amp;\" boo='&amp;' noo=>",
+    "<<princess-purpose>>testing</princess-purpose>",
+    "<div>Hallo</p>World</br></ignore></div></p></br>",
+    "&amp;&gt;&amp&lt;&uuml;&#x61;&#x62&#99;&#100&#101",
+    "<a href=http://test.com/>Foo</a><p>Hold the line.",
+    "<before /><tag><![CDATA[ text ]]]></tag><after />",
+    "<meta id='before'><!-- text ---><meta id='after'>",
+    "<svg><foreignObject><b>x</b></foreignObject></svg>",
+    "<svg><math><mi>text</svg><script><b>x</b></script>",
+    "&amp;el&lt;er&CounterClockwiseContourIntegral;foo&bar",
+    "<svg><foreignObject><div>x</foreignObject></svg>after",
+    "<tag><![CDATA[ asdf ><asdf></adsf><> fo]]></tag><![CD>",
+    "<p><script>var str = '<script></'+'script>';</script></p>",
+    "<svg><foreignObject><b>x</b></foreignObject><rect/></svg>",
+    "<Page\n    title=\"Hello world\"\n    actionBarVisible=\"false\"/>",
+    "<a foo><bar></a><!-- --><![CDATA[]]]><?foo?><!bar><boo/>boohay",
+    "<p><script type=\"text/template\"><h1>Heading1</h1></script></p>",
+    "<script>/*<![CDATA[*/ asdf ><asdf></adsf><> fo/*]]>*/</script>",
+    "<button class=\"test0\"title=\"test1\" disabled value=test2>adsf</button>",
+    "<img src=\"?&image_uri=1&&image;=2&image=3\"/>?&image_uri=1&&image;=2&image=3",
+    "<!DOCTYPE html><html><title>The Title</title><body>Hello world</body></html>",
+    "<root><node>start</node><!--><node>should ignore</node><--><node>end</node></root>",
+    "<a href='http://example.com/p&#x61;#x61ge?param=value&param2&param3=&lt;val&; & &'>",
+    "<!DOCTYPE html> <html> <title>The Title</title> <body class='foo'>Hello world <p></p></body> <!-- the comment --> </html> ",
+    "<tItLe><b>foo</b><title></TiTlE><sitle><b></b></sitle><ttyle><b></b></ttyle><sCriPT></scripter</soo</sCript><STyLE></styler</STylE><sCiPt><stylee><scriptee><soo>",
+    "<ol><li class=test><div><table style=width:100%><tr><th>TH<td colspan=2><h3>Heading</h3><tr><td><div>Div</div><td><div>Div2</div></table></div><li><div><h3>Heading 2</h3></div></li></ol><p>Para<h4>Heading 4</h4><p><ul><li>Hi<li>bye</ul>",
+    "<!doctype html>\n<html>\n<head>\n\t<title>SVG test</title>\n</head>\n<body>\n\t<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\t\t<title>Test</title>\n\t\t<animate />\n\t\t<polygon />\n\t\t<g>\n\t\t\t<path>\n\t\t\t\t<title>x</title>\n\t\t\t\t<animate />\n\t\t\t</path>\n\t\t</g>\n\t</svg>\n</body>\n</html>\n",
+    "<!doctype html>\n<html>\n<head>\n\t<title>Attributes test</title>\n</head>\n<body>\n\t<!-- Normal attributes -->\n\t<button id=\"test0\" class=\"value0\" title=\"value1\">class=\"value0\" title=\"value1\"</button>\n\n\t<!-- Attributes with no quotes or value -->\n\t<button id=\"test1\" class=value2 disabled>class=value2 disabled</button>\n\n\t<!-- Attributes with no space between them. No valid, but accepted by the browser -->\n\t<button id=\"test2\" class=\"value4\"title=\"value5\">class=\"value4\"title=\"value5\"</button>\n</body>\n</html>",
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- http://en.wikipedia.org/wiki/Atom_%28standard%29 -->\n<feed xmlns=\"http://www.w3.org/2005/Atom\">\n\t<title>Example Feed</title>\n\t<subtitle>A subtitle.</subtitle>\n\t<link href=\"http://example.org/feed/\" rel=\"self\" />\n\t<link href=\"http://example.org/\" />\n\t<id>urn:uuid:60a76c80-d399-11d9-b91C-0003939e0af6</id>\n\t<updated>2003-12-13T18:30:02Z</updated>\n\t<author>\n\t\t<name>John Doe</name>\n\t\t<email>johndoe@example.com</email>\n\t</author>\n\n\t<entry>\n\t\t<title>Atom-Powered Robots Run Amok</title>\n\t\t<link href=\"http://example.org/2003/12/13/atom03\" />\n\t\t<link rel=\"alternate\" type=\"text/html\" href=\"http://example.org/2003/12/13/atom03.html\"/>\n\t\t<link rel=\"edit\" href=\"http://example.org/2003/12/13/atom03/edit\"/>\n\t\t<id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>\n\t\t<updated>2003-12-13T18:30:02Z</updated>\n\t\t<content type=\"html\"><p>Some content.</p></content>\n\t</entry>\n\n\t<entry/>\n\n</feed>\n",
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns=\"http://purl.org/rss/1.0/\" xmlns:ev=\"http://purl.org/rss/1.0/modules/event/\" xmlns:content=\"http://purl.org/rss/1.0/modules/content/\" xmlns:taxo=\"http://purl.org/rss/1.0/modules/taxonomy/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:syn=\"http://purl.org/rss/1.0/modules/syndication/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:admin=\"http://webns.net/mvcb/\">\n\t<channel rdf:about=\"https://github.com/fb55/htmlparser2/\">\n\t\t<title>A title to parse and remember</title>\n\t\t<link>https://github.com/fb55/htmlparser2/</link>\n\t\t<description/>\n\t\t<dc:language>en-us</dc:language>\n\t\t<dc:rights>Copyright 2015 the authors</dc:rights>\n\t\t<dc:publisher>webmaster@thisisafakedoma.in</dc:publisher>\n\t\t<dc:creator>webmaster@thisisafakedoma.in</dc:creator>\n\t\t<dc:source>https://github.com/fb55/htmlparser2/</dc:source>\n\t\t<dc:title>A title to parse and remember</dc:title>\n\t\t<dc:type>Collection</dc:type>\n\t\t<syn:updateBase>2011-11-04T09:39:10-07:00</syn:updateBase>\n\t\t<syn:updateFrequency>4</syn:updateFrequency>\n\t\t<syn:updatePeriod>hourly</syn:updatePeriod>\n\t\t<items>\n\t\t\t<rdf:Seq>\n\t\t\t\t<rdf:li rdf:resource=\"http://somefakesite/path/to/something.html\"/>\n\t\t\t</rdf:Seq>\n\t\t</items>\n\t</channel>\n\t<item rdf:about=\"http://somefakesite/path/to/something.html\">\n\t\t<title><![CDATA[ Fast HTML Parsing ]]></title>\n\t\t<link>\nhttp://somefakesite/path/to/something.html\n</link>\n\t\t<description><![CDATA[\nGreat test content<br>A link: <a href=\"http://github.com\">Github</a>\n]]></description>\n\t\t<dc:date>2011-11-04T09:35:17-07:00</dc:date>\n\t\t<dc:language>en-us</dc:language>\n\t\t<dc:rights>Copyright 2015 the authors</dc:rights>\n\t\t<dc:source>\nhttp://somefakesite/path/to/something.html\n</dc:source>\n\t\t<dc:title><![CDATA[ Fast HTML Parsing ]]></dc:title>\n\t\t<dc:type>text</dc:type>\n\t\t<dcterms:issued>2011-11-04T09:35:17-07:00</dcterms:issued>\n\t</item>\n\t<item rdf:about=\"http://somefakesite/path/to/something-else.html\">\n\t\t<title><![CDATA[\nThis space intentionally left blank\n]]></title>\n\t\t<link>\nhttp://somefakesite/path/to/something-else.html\n</link>\n\t\t<description><![CDATA[\nThe early bird gets the worm\n]]></description>\n\t\t<dc:date>2011-11-04T09:34:54-07:00</dc:date>\n\t\t<dc:language>en-us</dc:language>\n\t\t<dc:rights>Copyright 2015 the authors</dc:rights>\n\t\t<dc:source>\nhttp://somefakesite/path/to/something-else.html\n</dc:source>\n\t\t<dc:title><![CDATA[\nThis space intentionally left blank\n]]></dc:title>\n\t\t<dc:type>text</dc:type>\n\t\t<dcterms:issued>2011-11-04T09:34:54-07:00</dcterms:issued>\n\t</item>\n</rdf:RDF>",
+    "<?xml version=\"1.0\"?>\n<!-- http://cyber.law.harvard.edu/rss/examples/rss2sample.xml -->\n<rss version=\"2.0\">\n   <channel>\n      <title>Liftoff News</title>\n      <link>http://liftoff.msfc.nasa.gov/</link>\n      <description>Liftoff to Space Exploration.</description>\n      <language>en-us</language>\n      <pubDate>Tue, 10 Jun 2003 04:00:00 GMT</pubDate>\n\n      <lastBuildDate>Tue, 10 Jun 2003 09:41:01 GMT</lastBuildDate>\n      <docs>http://blogs.law.harvard.edu/tech/rss</docs>\n      <generator>Weblog Editor 2.0</generator>\n      <managingEditor>editor@example.com</managingEditor>\n      <webMaster>webmaster@example.com</webMaster>\n      <item>\n\n         <title>Star City</title>\n         <link>http://liftoff.msfc.nasa.gov/news/2003/news-starcity.asp</link>\n         <description>How do Americans get ready to work with Russians aboard the International Space Station? They take a crash course in culture, language and protocol at Russia's &lt;a href=\"http://howe.iki.rssi.ru/GCTC/gctc_e.htm\"&gt;Star City&lt;/a&gt;.</description>\n         <pubDate>Tue, 03 Jun 2003 09:39:21 GMT</pubDate>\n         <guid>http://liftoff.msfc.nasa.gov/2003/06/03.html#item573</guid>\n\n      </item>\n      <item>\n         <description>Sky watchers in Europe, Asia, and parts of Alaska and Canada will experience a &lt;a href=\"http://science.nasa.gov/headlines/y2003/30may_solareclipse.htm\"&gt;partial eclipse of the Sun&lt;/a&gt; on Saturday, May 31st.</description>\n         <pubDate>Fri, 30 May 2003 11:06:42 GMT</pubDate>\n         <guid>http://liftoff.msfc.nasa.gov/2003/05/30.html#item572</guid>\n\n      </item>\n      <item>\n         <title>The Engine That Does More</title>\n         <link>http://liftoff.msfc.nasa.gov/news/2003/news-VASIMR.asp</link>\n         <description>Before man travels to Mars, NASA hopes to design new engines that will let us fly through the Solar System more quickly.  The proposed VASIMR engine would do that.</description>\n         <pubDate>Tue, 27 May 2003 08:37:32 GMT</pubDate>\n         <guid>http://liftoff.msfc.nasa.gov/2003/05/27.html#item571</guid>\n\n      </item>\n      <item>\n         <title>Astronauts' Dirty Laundry</title>\n         <link>http://liftoff.msfc.nasa.gov/news/2003/news-laundry.asp</link>\n         <description>Compared to earlier spacecraft, the International Space Station has many luxuries, but laundry facilities are not one of them.  Instead, astronauts have other options.</description>\n         <pubDate>Tue, 20 May 2003 08:56:02 GMT</pubDate>\n         <guid>http://liftoff.msfc.nasa.gov/2003/05/20.html#item570</guid>\n\n         <media:content height=\"200\" medium=\"image\" url=\"https://picsum.photos/200\" width=\"200\"/>\n      </item>\n   </channel>\n</rss>"
+  ],
+  "events": [
+    {
+      "index": 158,
+      "options": {}
+    },
+    {
+      "index": 216,
+      "options": {}
+    },
+    {
+      "index": 157,
+      "options": {
+        "lowerCaseTags": true
+      }
+    },
+    {
+      "index": 211,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 217,
+      "options": {}
+    },
+    {
+      "index": 84,
+      "options": {}
+    },
+    {
+      "index": 160,
+      "options": {}
+    },
+    {
+      "index": 159,
+      "options": {}
+    },
+    {
+      "index": 159,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 163,
+      "options": {}
+    },
+    {
+      "index": 163,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 163,
+      "options": {
+        "recognizeSelfClosing": true
+      }
+    },
+    {
+      "index": 133,
+      "options": {
+        "recognizeSelfClosing": true
+      }
+    },
+    {
+      "index": 139,
+      "options": {
+        "recognizeSelfClosing": true
+      }
+    },
+    {
+      "index": 196,
+      "options": {}
+    },
+    {
+      "index": 204,
+      "options": {}
+    },
+    {
+      "index": 225,
+      "options": {}
+    },
+    {
+      "index": 218,
+      "options": {}
+    },
+    {
+      "index": 168,
+      "options": {}
+    },
+    {
+      "index": 212,
+      "options": {}
+    },
+    {
+      "index": 206,
+      "options": {}
+    },
+    {
+      "index": 205,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 202,
+      "options": {}
+    },
+    {
+      "index": 98,
+      "options": {}
+    },
+    {
+      "index": 185,
+      "options": {}
+    },
+    {
+      "index": 193,
+      "options": {}
+    },
+    {
+      "index": 188,
+      "options": {}
+    },
+    {
+      "index": 209,
+      "options": {}
+    },
+    {
+      "index": 203,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 222,
+      "options": {}
+    },
+    {
+      "index": 201,
+      "options": {}
+    },
+    {
+      "index": 86,
+      "options": {}
+    },
+    {
+      "index": 224,
+      "options": {}
+    },
+    {
+      "index": 106,
+      "options": {}
+    },
+    {
+      "index": 138,
+      "options": {}
+    },
+    {
+      "index": 200,
+      "options": {}
+    },
+    {
+      "index": 132,
+      "options": {}
+    },
+    {
+      "index": 167,
+      "options": {}
+    },
+    {
+      "index": 199,
+      "options": {
+        "recognizeCDATA": true
+      }
+    },
+    {
+      "index": 123,
+      "options": {}
+    },
+    {
+      "index": 100,
+      "options": {}
+    },
+    {
+      "index": 115,
+      "options": {}
+    },
+    {
+      "index": 89,
+      "options": {}
+    },
+    {
+      "index": 120,
+      "options": {}
+    },
+    {
+      "index": 108,
+      "options": {}
+    },
+    {
+      "index": 121,
+      "options": {}
+    },
+    {
+      "index": 82,
+      "options": {}
+    },
+    {
+      "index": 82,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 124,
+      "options": {}
+    },
+    {
+      "index": 171,
+      "options": {}
+    },
+    {
+      "index": 180,
+      "options": {}
+    },
+    {
+      "index": 197,
+      "options": {}
+    },
+    {
+      "index": 207,
+      "options": {}
+    },
+    {
+      "index": 210,
+      "options": {}
+    },
+    {
+      "index": 213,
+      "options": {}
+    },
+    {
+      "index": 195,
+      "options": {}
+    },
+    {
+      "index": 208,
+      "options": {}
+    },
+    {
+      "index": 186,
+      "options": {
+        "recognizeSelfClosing": true
+      }
+    },
+    {
+      "index": 130,
+      "options": {}
+    },
+    {
+      "index": 172,
+      "options": {}
+    },
+    {
+      "index": 80,
+      "options": {}
+    },
+    {
+      "index": 77,
+      "options": {}
+    },
+    {
+      "index": 96,
+      "options": {}
+    },
+    {
+      "index": 112,
+      "options": {}
+    },
+    {
+      "index": 116,
+      "options": {}
+    },
+    {
+      "index": 78,
+      "options": {}
+    },
+    {
+      "index": 103,
+      "options": {}
+    },
+    {
+      "index": 118,
+      "options": {}
+    },
+    {
+      "index": 113,
+      "options": {}
+    },
+    {
+      "index": 91,
+      "options": {}
+    },
+    {
+      "index": 134,
+      "options": {}
+    },
+    {
+      "index": 178,
+      "options": {}
+    },
+    {
+      "index": 164,
+      "options": {}
+    },
+    {
+      "index": 166,
+      "options": {}
+    },
+    {
+      "index": 187,
+      "options": {}
+    },
+    {
+      "index": 156,
+      "options": {
+        "recognizeCDATA": true
+      }
+    },
+    {
+      "index": 122,
+      "options": {}
+    },
+    {
+      "index": 162,
+      "options": {
+        "lowerCaseAttributeNames": true
+      }
+    },
+    {
+      "index": 219,
+      "options": {}
+    },
+    {
+      "index": 179,
+      "options": {}
+    },
+    {
+      "index": 173,
+      "options": {}
+    },
+    {
+      "index": 183,
+      "options": {
+        "decodeEntities": false
+      }
+    },
+    {
+      "index": 140,
+      "options": {}
+    },
+    {
+      "index": 177,
+      "options": {}
+    },
+    {
+      "index": 119,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 136,
+      "options": {}
+    },
+    {
+      "index": 109,
+      "options": {}
+    },
+    {
+      "index": 144,
+      "options": {}
+    },
+    {
+      "index": 223,
+      "options": {}
+    },
+    {
+      "index": 137,
+      "options": {
+        "xmlMode": true
+      }
+    },
+    {
+      "index": 104,
+      "options": {}
+    },
+    {
+      "index": 214,
+      "options": {
+        "xmlMode": true
+      }
+    }
+  ]
+}
