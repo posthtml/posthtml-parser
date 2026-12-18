@@ -2,6 +2,7 @@
 
 ### Development
 
+* Include standalone TypeScript declarations in the private engine archive. CommonJS and ESM consumers can use the documented parser options and AST without installing a backend.
 * Check the private engine tarball on every supported Node.js runtime. The prototype now preserves source positions when tags are cut off and recognizes directives after end tags with extra data. [Differential fuzzing](bench/README.md#differential-fuzzing) checks both HTML and XML trees.
 * On the [20-page htmlnano benchmark](bench/results/2026-12-15-htmlnano.md), the experimental parser built the same trees as 0.13.2 in 111.40 ms instead of 205.23 ms (1.84× as fast). Both minification profiles produced byte-identical output for every page. HTML-only minification took 5.95% less time; the full `max` preset showed no consistent speedup. The prototype is not the package entry point.
 

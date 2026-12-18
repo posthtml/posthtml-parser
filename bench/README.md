@@ -18,10 +18,13 @@ The prototype accepts the documented string parser options. A custom
 `Tokenizer` throws `Unsupported`. It does not implement htmlparser2's
 streaming, event, DOM or feed APIs.
 
-For integration testing, `npm run pack:engine` produces a **private runtime-only**
-tarball under `artifacts/engine/`. It deliberately uses the current package
-name and version for substitution, but has no dependency or declaration
-on the adapter. Never publish it. From the core checkout, supply the absolute
+For integration testing, `npm run pack:engine` produces a **private** tarball
+under `artifacts/engine/`. It uses the current package name and version for
+substitution. Its [standalone declarations](../src/engine/index.d.ts) expose
+the PostHTML AST and the nine documented parser options. A custom `Tokenizer`
+is rejected at compile time as well as at runtime. CI compiles CommonJS and
+ESM consumers in an isolated install of the tarball. Never publish it.
+From the core checkout, supply the absolute
 path to this tarball to `npm run test:packed -- <core.tgz> --parser <engine.tgz>`,
 adding `--render <render.tgz>` to test the dependency-free renderer as well.
 

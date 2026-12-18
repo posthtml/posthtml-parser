@@ -3,7 +3,10 @@
   "compilerOptions": {
     "rootDir": ".",
     "module": "NodeNext",
-    "moduleResolution": "NodeNext"
+    "moduleResolution": "NodeNext",
+    "paths": {
+      "posthtml-parser": ["../../src/engine/index.d.ts"]
+    }
   },
   "include": ["*.cts", "*.mts"]
 }

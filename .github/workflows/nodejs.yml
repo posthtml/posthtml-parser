@@ -51,6 +51,15 @@ jobs:
           npm pack --ignore-scripts --pack-destination artifacts
           npm run pack:engine
 
+      - name: Compile isolated CommonJS and ESM consumers of the private engine
+        run: |
+          mkdir "$RUNNER_TEMP/typed"
+          cp test/types/engine.{cts,mts} "$RUNNER_TEMP/typed/"
+          cd "$RUNNER_TEMP/typed"
+          echo '{"private":true}' > package.json
+          npm install --ignore-scripts --omit=dev "$GITHUB_WORKSPACE"/artifacts/engine/*.tgz
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --strict --noEmit --module NodeNext --target ES2022 engine.cts engine.mts
+
       - name: Upload npm artifact
         uses: actions/upload-artifact@v7.0.2
         with:

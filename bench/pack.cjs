@@ -26,6 +26,7 @@ try {
             version,
             private: true,
             main: "index.js",
+            types: "index.d.ts",
             engines,
             license,
         }),
