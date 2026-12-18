@@ -194,8 +194,8 @@ function parse(html, options = {}) {
         if (code === 61 || code === 47 || code === 62 || space(code)) break;
         at++;
       }
-      // On an unfinished start tag the last completed attribute name is
-      // the adapter's last position for an implied close of the parent.
+      // The reference reports this position after each attribute name. It is
+      // where the ancestors of an unfinished tag are closed at the end.
       if (position && at < length) cursor = start;
       let key = html.slice(start, at);
       if (lowerAttrs) key = key.toLowerCase();
@@ -231,37 +231,51 @@ function parse(html, options = {}) {
 
   function open(start) {
     const end = nameEnd(html, start);
-    if (end === length) return length;
-    const tag = tagName(start, end);
-    const node = { tag };
-    slash = false;
-    const openStart = cursor;
-    const gt = html.charCodeAt(end) === 62 ? end : attributes(node, end);
-    if (gt === -1) return length;
-    cursor = openStart;
-    const next = gt + 1;
-    if (!xml && tag === "form" && isOpen("form")) {
-      cursor = next;
-      return next;
+    if (end === length) {
+      // The adapter consumed a prefix of a text-only tag as trailing text.
+      // Keep its EOF position without appending the fragment to the tree.
+      if (position && !xml && !foreign && length - start <= 9) {
+        const prefix = html.slice(start).toLowerCase();
+        if ("plaintext".startsWith(prefix) || [...rawEnds.keys()].some((name) => name.startsWith(prefix))) {
+          cursor = length;
+        }
+      }
+      return length;
     }
-    if (!xml && parent) {
+    const tag = tagName(start, end);
+    const ignored = !xml && tag === "form" && isOpen("form");
+    // A name can close its parent even if the attributes never finish.
+    if (!xml && parent && !ignored) {
       const targets = implicit.get(tag);
       if (targets) {
         while (parent && targets.has(parent.tag)) pop(cursor - 1);
       }
     }
-    if (position) node.location = { start: position(cursor), end: position(gt) };
-    cursor = next;
-    attach(node);
-    if (!xml && voidTags.has(tag)) return next;
 
     // Text mode is selected in the parent's namespace, before <title>
     // or another integration point changes it for the element's children.
+    const node = { tag };
+    // Reserve the key before attributes for consumers serializing the AST.
+    if (position) node.location = undefined;
     let special;
     if (!xml && !foreign && tag.length >= 3 && tag.length <= 9) {
       special = lowerTags ? tag : tag.toLowerCase();
       if (special === "plaintext") node.plaintext = true;
     }
+    slash = false;
+    const openStart = cursor;
+    const gt = html.charCodeAt(end) === 62 ? end : attributes(node, end);
+    if (gt === -1) {
+      if (slash) cursor = length;
+      return length;
+    }
+    const next = gt + 1;
+    cursor = next;
+    if (ignored) return next;
+    if (position) node.location = { start: position(openStart), end: position(gt) };
+    attach(node);
+    if (!xml && voidTags.has(tag)) return next;
+
     let kind;
     if (!xml) {
       const folded = special || (foreign && (tag.length === 3 || tag.length === 4) ? tag.toLowerCase() : tag);
@@ -307,7 +321,11 @@ function parse(html, options = {}) {
     close(tagName(start, end), end);
     if (html.charCodeAt(end) === 62) return end + 1;
     const gt = html.indexOf(">", end);
-    return gt < 0 ? length : gt + 1;
+    if (gt < 0) {
+      cursor = length;
+      return length;
+    }
+    return gt + 1;
   }
 
   function comment(from) {
@@ -329,6 +347,9 @@ function parse(html, options = {}) {
     return match ? COMMENT_END.lastIndex : length + 1;
   }
 
+  // Only an ignored </> changes how the next bogus comment is exposed.
+  // The location cursor can also lag behind after e.g. </name extra>.
+  let ignoredEnd = -1;
   function declaration(start) {
     const from = start + 2;
     if (html.startsWith("<!--", start)) return comment(from + 2);
@@ -343,7 +364,7 @@ function parse(html, options = {}) {
       else if (foreign) {
         // The adapter restores missing delimiters, not a second copy of them.
         const content = html.slice(from + 7, end);
-        text(cursor === start && !content.startsWith("<![CDATA[") ? html.slice(start, end + 3) : content);
+        text(ignoredEnd !== start && !content.startsWith("<![CDATA[") ? html.slice(start, end + 3) : content);
       } else {
         attach(`<!--${html.slice(from, end + 2)}-->`);
       }
@@ -356,15 +377,14 @@ function parse(html, options = {}) {
     const skip = xml && !pi ? (html[from] === "-" ? 2 : 1) : 0;
     const end = html.indexOf(tail, from + skip);
     if (end < 0 && xml) {
-      if (from < length) text(html.slice(from));
+      if (from === length) return cursor;
+      text(html.slice(from));
       return length;
     }
     const doctype = !pi && !xml && html.slice(from, from + 7).toLowerCase() === "doctype";
     if (end < 0 && doctype) return cursor;
     const data = html.slice(from - 1, end === -1 ? length : end);
-    // Bogus HTML comments become directives only when the previous event
-    // ended immediately before the '<'. An ignored </> emits no event.
-    if (!xml && !doctype && cursor !== start) {
+    if (!xml && !doctype && ignoredEnd === start) {
       attach(`<!--${pi ? data : data.slice(1)}-->`);
     } else {
       const name = doctype ? "!doctype" : data.split(/[\s/]/, 1)[0];
@@ -390,7 +410,7 @@ function parse(html, options = {}) {
       if (tagStart(code, xml)) {
         at = endTag(from);
       } else if (code === 62 && !xml) {
-        at = from + 1;
+        at = ignoredEnd = from + 1;
       } else if (from >= length || code === 62) {
         start = lt;
         at = from;

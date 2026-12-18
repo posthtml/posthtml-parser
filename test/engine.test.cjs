@@ -2,11 +2,12 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { parser, Unsupported } = require("../src/engine");
+const engine = process.env.POSTHTML_ENGINE_PACKAGE || "../src/engine";
+const { parser, Unsupported } = require(engine);
 const { difference } = require("../bench/inputs.cjs");
 
 // Run the existing public contract against the prototype, not the adapter.
-process.env.POSTHTML_PARSER_PACKAGE = require.resolve("../src/engine");
+process.env.POSTHTML_PARSER_PACKAGE = require.resolve(engine);
 require("./core.test.cjs");
 
 test("a deep miss does not corrupt repeated names, forms or foreign contexts", () => {
@@ -32,7 +33,7 @@ test("a deep miss does not corrupt repeated names, forms or foreign contexts", (
 });
 
 test("HTML named references match the complete WHATWG table as text and attributes", () => {
-    const names = require("../src/engine/entities.json");
+    const names = require(`${engine}/entities.json`);
     const source = require("../src/engine/entities.source.json");
     assert.equal(Object.keys(names).length, 2231);
     for (const [name, characters] of Object.entries(names)) {
@@ -44,7 +45,7 @@ test("HTML named references match the complete WHATWG table as text and attribut
 });
 
 test("the compact entity table is a faithful projection of the WHATWG snapshot", () => {
-    const names = require("../src/engine/entities.json");
+    const names = require(`${engine}/entities.json`);
     const source = require("../src/engine/entities.source.json");
     assert.deepEqual(Object.keys(names), Object.keys(source));
     for (const [name, entry] of Object.entries(source)) assert.equal(names[name], entry.characters, name);
@@ -104,6 +105,9 @@ test("HTML recognizes mixed-case SVG and MathML without rewriting the source nam
             { tag, content: [{ tag: "plaintext" }, { tag: "g" }] },
             { tag: "p", content: ["after"] },
         ]);
+        assert.deepEqual(parser(`<${tag}><script><g/></script><![CDATA[x]]></${tag}>`), [
+            { tag, content: [{ tag: "script", content: [{ tag: "g" }] }, "<![CDATA[x]]>"] },
+        ]);
     }
     const nested = parser("<SVG><math><SvG/></MATH><path/></svg><plaintext>raw");
     assert.deepEqual(nested, [
@@ -111,6 +115,7 @@ test("HTML recognizes mixed-case SVG and MathML without rewriting the source nam
         { tag: "plaintext", plaintext: true, content: ["raw"] },
     ]);
     assert.deepEqual(parser("<SVG></svg><p/>", { xmlMode: true }), [{ tag: "SVG", content: [{ tag: "p" }] }]);
+    assert.deepEqual(parser("<svg></Math><g/></svg>"), [{ tag: "svg", content: [{ tag: "g" }] }]);
 });
 
 test("case folding, entity decoding and locations work together in XML", () => {
@@ -135,6 +140,8 @@ test("malformed comments and unmatched end tags preserve text boundaries", () =>
     assert.deepEqual(parser("<!-->x<!--->y<!--a--!>"), ["<!---->", "x", "<!---->", "y", "<!--a-->"]);
     assert.deepEqual(parser("a</>b</ wrong>c</"), ["a", "b", "<!-- wrong-->", "c", "</"]);
     assert.deepEqual(parser("</><?pi?>"), ["<!--?pi?-->"]);
+    assert.deepEqual(parser("</><!foo>"), ["<!--foo-->"]);
+    assert.deepEqual(parser("text</ broken"), ["text", "<!-- broken-->"]);
     assert.deepEqual(parser("a<!-- foo--!"), ["a", "<!-- foo-->"]);
     assert.deepEqual(parser("<a><b>content</a></p></br>"), [
         { tag: "a", content: [{ tag: "b", content: ["content"] }] },
@@ -148,6 +155,8 @@ test("unterminated declarations and CDATA have separate HTML and XML recovery ru
     assert.deepEqual(parser("<x>text<!DOCTYPE"), [{ tag: "x", content: ["text"] }]);
     assert.deepEqual(parser("<![CDATA[multi\nline", { xmlMode: true }), ["multi\nline"]);
     assert.deepEqual(parser("<![CDATA[", { xmlMode: true }), []);
+    assert.deepEqual(parser("<svg><![CDATA[<![CDATA[x]]></svg>"), [{ tag: "svg", content: ["<![CDATA[x"] }]);
+    assert.deepEqual(parser("<svg></><![CDATA[x]]></svg>"), [{ tag: "svg", content: ["x"] }]);
     assert.deepEqual(parser("<?abc no end", { xmlMode: true }), ["abc no end"]);
     assert.deepEqual(parser("<!unfinished", { xmlMode: true }), ["unfinished"]);
 });
@@ -157,6 +166,53 @@ test("locations count UTF-16 columns and restore HTML after a self-closing SVG",
     assert.deepEqual(tree[1].location, { start: { line: 1, column: 3 }, end: { line: 1, column: 8 } });
     assert.deepEqual(tree[3].location, { start: { line: 2, column: 1 }, end: { line: 2, column: 4 } });
     assert.deepEqual(tree[4].location, { start: { line: 2, column: 5 }, end: { line: 2, column: 10 } });
+});
+
+test("an opening name closes its implied parent before an unfinished attribute", () => {
+    const [outer] = parser('<b><p><div a=">', { sourceLocations: true });
+    assert.deepEqual(outer.location.end, { line: 1, column: 11 });
+    assert.deepEqual(outer.content, [
+        { tag: "p", location: { start: { line: 1, column: 4 }, end: { line: 1, column: 6 } } },
+    ]);
+    const [form] = parser('<form><p><form a=">', { sourceLocations: true });
+    assert.deepEqual(form.content[0].location.end, form.location.end);
+});
+
+test("discarded fragments preserve the end position of open ancestors", () => {
+    for (const xmlMode of [false, true]) {
+        const options = { sourceLocations: true, xmlMode };
+        for (const tail of ["<x/", "</x a=b", "<x / "]) {
+            const [node] = parser(`<b>\n<i>${tail}`, options);
+            assert.deepEqual(node.location.end, { line: 2, column: 3 + tail.length }, tail);
+            assert.deepEqual(node.content[1].location.end, node.location.end);
+            assert.equal(node.content[1].content, undefined);
+        }
+    }
+    const options = { sourceLocations: true };
+    for (const tail of ["<x", "<SCR", "<plaintext"]) {
+        assert.equal(parser(`<b>${tail}`, options)[0].location.end.column, 3 + tail.length);
+    }
+    assert.equal(parser("<svg><x", options)[0].location.end.column, 5);
+    for (const tail of ["<x", "<!", "<?"]) {
+        assert.equal(parser(`<b>${tail}`, { ...options, xmlMode: true })[0].location.end.column, 3);
+    }
+});
+
+test("skipped end-tag data cannot reclassify the next comment, directive or text", () => {
+    const directives = [{ name: "?php", start: "<", end: ">" }];
+    assert.deepEqual(parser("</x/<!y><!--c-->"), ["<!--c-->"]);
+    assert.deepEqual(parser("</x/<!y><!--c-->", { xmlMode: true }), ["<!--c-->"]);
+    assert.deepEqual(parser("</x/<?y?></3>"), ["<!--3-->"]);
+    assert.deepEqual(parser("</x/<!y><?php echo 1; ?>", { directives }), ["<?php echo 1; ?>"]);
+    assert.deepEqual(parser("</x ><?php echo 1; ?>", { directives }), ["<?php echo 1; ?>"]);
+    assert.deepEqual(parser("</x/<![CDATA[ignored]]>text"), ["text"]);
+    assert.deepEqual(parser("<svg></x ><![CDATA[x]]>"), [{ tag: "svg", content: ["<![CDATA[x]]>"] }]);
+});
+
+test("a following CDATA section does not split a decoded character", () => {
+    const options = { decodeEntities: true };
+    assert.deepEqual(parser("<b>&Afr;<![CDATA[x]]></b>", options), [{ tag: "b", content: ["𝔄", "<!--[CDATA[x]]-->"] }]);
+    assert.deepEqual(parser("<svg>&acE;<![CDATA[x]]></svg>", options), [{ tag: "svg", content: ["∾̳<![CDATA[x]]>"] }]);
 });
 
 test("unfinished tags do not leak fragments at EOF", () => {
@@ -169,9 +225,10 @@ test("a custom tokenizer is explicitly unsupported rather than silently ignored"
     assert.throws(() => parser("<p>x", { Tokenizer: class {} }), Unsupported);
 });
 
-test("comparison checks empty content and attribute order even in deep documents", () => {
+test("comparison checks empty content and key order even in deep documents", () => {
     const a = parser("<div>".repeat(4000) + "<x a b>");
     const b = parser("<div>".repeat(4000) + "<x b a>");
     assert.match(difference(a, b), /attribute order/);
+    assert.match(difference([{ tag: "x", attrs: {} }], [{ attrs: {}, tag: "x" }]), /key order/);
     assert.match(difference([{ tag: "x" }], [{ tag: "x", content: [] }]), /keys/);
 });

@@ -69,7 +69,10 @@ function difference(expected, actual) {
         for (let i = keys.length - 1; i >= 0; i--) {
             const key = keys[i];
             if (!Object.hasOwn(b, key)) return `${where}: missing ${key}`;
-            if (where.endsWith(".attrs") && key !== other[i]) return `${where}: different attribute order`;
+            if (key !== other[i]) {
+                const kind = where.endsWith(".attrs") ? "attribute" : "key";
+                return `${where}: different ${kind} order (${key} vs ${other[i]})`;
+            }
             pending.push([a[key], b[key], `${where}.${key}`]);
         }
     }
