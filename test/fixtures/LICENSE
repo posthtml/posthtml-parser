@@ -1,18 +1,5 @@
-htmlparser2 — https://github.com/fb55/htmlparser2
+Recorded inputs in upstream-*.json
 Copyright 2010, 2011, Chris Winberry <chris@winberry.net>. All rights reserved.
-
-This project contains the following material derived from htmlparser2
-(revision c73fec0c0586647cd1269d2598e2ba4203d0207f, version 12.0.0):
-
-- src/engine/rules.js: the `openImpliesClose` implicit-close table and the
-  void-element list from src/Parser.ts.
-- src/engine/index.js: recovery rules for malformed markup that reproduce the
-  tokenizer's behavior (bogus comments, truncated tags, CDATA, raw text).
-- test/fixtures/upstream-*.json: inputs recorded from its test suite.
-- bench/fixtures: HTML files written for this project; they are not derived
-  from htmlparser2.
-
-htmlparser2 itself is not imported by src/engine.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to

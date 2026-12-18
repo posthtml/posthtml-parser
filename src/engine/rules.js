@@ -1,30 +1,9 @@
 "use strict";
 
-// HTML recovery rules and tag sets.
-// The implicit-close table and the void-element list are taken verbatim from
-// htmlparser2's Parser.ts (MIT); the remaining sets follow the HTML standard.
-// See LICENSE-htmlparser2. Names are compared after applying parser options.
-const voidTags = new Set([
-  "area",
-  "base",
-  "basefont",
-  "br",
-  "col",
-  "command",
-  "embed",
-  "frame",
-  "hr",
-  "img",
-  "input",
-  "isindex",
-  "keygen",
-  "link",
-  "meta",
-  "param",
-  "source",
-  "track",
-  "wbr",
-]);
+// HTML void elements plus obsolete names recognized in older templates.
+const voidTags = new Set("area base br col embed hr img input link meta source track wbr".split(" "));
+for (const name of ["basefont", "command", "frame", "isindex", "keygen", "param"]) voidTags.add(name);
+
 const integrationPoints = new Set([
   "mi",
   "mo",
@@ -80,29 +59,28 @@ const svgNames = new Map(
   ].map((name) => [name.toLowerCase(), name]),
 );
 
+// PostHTML only closes consecutive matching parents at the top of the
+// stack. Index their end conditions by incoming name for the hot path.
 const implicit = new Map();
-function closes(incoming, open) {
-  const targets = new Set(open.split(" "));
-  for (const tag of incoming.split(" ")) implicit.set(tag, targets);
+function endOn(parents, starts = parents) {
+  const targets = new Set(parents.split(" "));
+  for (const name of starts.split(" ")) implicit.set(name, targets);
 }
 
-closes("tr", "tr th td");
-closes("th", "th");
-closes("td", "thead th td");
-closes("body", "head link script");
-closes("a", "a");
-closes("li", "li");
-closes("h1 h2 h3 h4 h5 h6", "h1 h2 h3 h4 h5 h6 p");
-closes("select input output button datalist textarea", "input option optgroup select button datalist textarea");
-closes("option", "option");
-closes("optgroup", "optgroup option");
-closes("dd dt", "dd dt");
-closes(
-  "address article aside blockquote details div dl fieldset figcaption figure footer form header hr main nav ol p pre section table ul",
+for (const group of ["a", "li", "dd dt", "rt rp", "option", "th"]) endOn(group);
+endOn("option optgroup", "optgroup");
+endOn("button datalist option optgroup select textarea", "button datalist input output select textarea");
+endOn("head script", "body");
+endOn("thead tbody", "tbody tfoot");
+endOn("td th tr", "tr");
+endOn("td th thead", "td");
+
+const headings = "h1 h2 h3 h4 h5 h6";
+endOn(`p ${headings}`, headings);
+endOn(
   "p",
+  "address article aside blockquote details div dl fieldset figcaption figure footer form header hr main nav ol p pre section table ul",
 );
-closes("rt rp", "rt rp");
-closes("tbody tfoot", "thead tbody");
 
 const rawEnds = new Map();
 for (const name of ["iframe", "noembed", "noframes", "script", "style", "title", "textarea", "xmp"]) {
