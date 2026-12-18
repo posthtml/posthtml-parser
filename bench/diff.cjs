@@ -10,6 +10,9 @@ const { parse, Unsupported } = require(process.env.POSTHTML_ENGINE_PACKAGE || ".
 const adapter = require.resolve(process.env.POSTHTML_PARSER_PACKAGE || "../dist");
 const { parser } = require(adapter);
 const exceptions = require("./known-differences.json");
+const impliedClosures = require("../test/fixtures/implied-closures.cjs");
+const closures = impliedClosures(false);
+const locatedClosures = impliedClosures(true);
 
 const { values } = parseArgs({
     options: {
@@ -60,9 +63,13 @@ function check(label, inputs, defaults) {
         let problem;
         try {
             const actual = parse(html, options);
-            problem = difference(expected, actual);
+            // These inputs must diverge in HTML. A regression back to the
+            // adapter's nesting must fail even if the two trees now agree.
+            const pair = !options?.xmlMode && (options?.sourceLocations ? locatedClosures : closures).get(html);
+            problem = pair ? difference(pair, [expected, actual]) : difference(expected, actual);
             if (!problem) {
-                counts.matched++;
+                if (pair) counts.known++;
+                else counts.matched++;
                 continue;
             }
             // Only accept the exact pair of trees for each truncated tag.

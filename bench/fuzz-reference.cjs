@@ -1,15 +1,30 @@
 "use strict";
 
-// Test-only reference for the extended alphabet. Adjust four kinds of
+// Test-only reference for the extended alphabet. Adjust selected
 // events on one parser instance, then let the adapter build the entire tree.
 // Never read the prototype's code or output to decide what to expect.
 const { Tokenizer } = require("htmlparser2");
 const { parser } = require("../dist");
+const paragraphBreaks = new Set("center dialog dir hgroup listing menu plaintext search summary xmp li dd dt".split(" "));
 
 class Replay extends Tokenizer {
     constructor(options, backend) {
         super(options, backend);
         const callbacks = backend.cbs;
+
+        // Supply the close-before-open events missing from the published
+        // backend. Let its own stack and location callbacks build the tree.
+        if (!options.xmlMode) {
+            const emit = backend.emitOpenTag.bind(backend);
+            backend.emitOpenTag = (name) => {
+                if (backend.stack[0] === "p" && paragraphBreaks.has(name)) backend.popElement(true);
+                if (name === "th" && backend.stack[0] === "td") backend.popElement(true);
+                if (/^t(head|body|foot)$/.test(name)) {
+                    while (/^t([dhr]|head|body|foot)$/.test(backend.stack[0])) backend.popElement(true);
+                }
+                emit(name);
+            };
+        }
 
         // Match actual SVG/MathML tag names case-insensitively, without
         // rewriting markup in attributes, raw text, comments or XML.

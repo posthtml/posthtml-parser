@@ -5,6 +5,7 @@ const { test } = require("node:test");
 const engine = process.env.POSTHTML_ENGINE_PACKAGE || "../src/engine";
 const { parser, Unsupported } = require(engine);
 const { difference } = require("../bench/inputs.cjs");
+const impliedClosures = require("./fixtures/implied-closures.cjs");
 
 // Run the existing public contract against the prototype, not the adapter.
 process.env.POSTHTML_PARSER_PACKAGE = require.resolve(engine);
@@ -83,6 +84,64 @@ test("attribute scanning keeps duplicate, slash and equals rules separate", () =
         }),
         [{ tag: "input", attrs: { a: true, b: "" } }],
     );
+});
+
+test("HTML closes cells, sections and paragraphs before opening siblings; XML preserves nesting", () => {
+    for (const sourceLocations of [false, true]) {
+        for (const [html, [nested, siblings]] of impliedClosures(sourceLocations)) {
+            assert.deepEqual(parser(html, { sourceLocations }), siblings, html);
+            assert.deepEqual(parser(html, { sourceLocations, xmlMode: true }), nested, html);
+        }
+    }
+});
+
+test("a paragraph ends before block, list and text-only starts", () => {
+    for (const tag of ["center", "dialog", "dir", "menu", "search", "summary", "dt", "xmp"]) {
+        assert.deepEqual(
+            parser(`<p>before<${tag}>after`),
+            [{ tag: "p", content: ["before"] }, { tag, content: ["after"] }],
+            tag,
+        );
+    }
+    assert.deepEqual(parser("<p>before<plaintext><b>raw"), [
+        { tag: "p", content: ["before"] },
+        { tag: "plaintext", plaintext: true, content: ["<b>raw"] },
+    ]);
+    assert.deepEqual(parser("<p>before<summary-item>after"), [
+        { tag: "p", content: ["before", { tag: "summary-item", content: ["after"] }] },
+    ]);
+});
+
+test("a new section closes the preceding cell, row and section at the same source position", () => {
+    const html = "<TABLE><THEAD><TR><TH>😀\nH<TFOOT id=end><TR><TD>F</TABLE>";
+    const [table] = parser(html, { lowerCaseTags: true, sourceLocations: true });
+    const [head, foot] = table.content;
+    const [row] = head.content;
+    const [cell] = row.content;
+    for (const node of [head, row, cell]) assert.deepEqual(node.location.end, { line: 2, column: 1 });
+    assert.deepEqual(cell.content, ["😀\nH"]);
+    assert.equal(foot.tag, "tfoot");
+    assert.deepEqual(foot.attrs, { id: "end" });
+    assert.deepEqual(foot.location.start, { line: 2, column: 2 });
+});
+
+test("recovery in a nested table stops at that table", () => {
+    const [outer] = parser("<table><tr><td>A<table><tr><td>B<tbody><tr><th>C</table>D<th>E</table>");
+    const [cell, header] = outer.content[0].content;
+    assert.deepEqual(cell.content, [
+        "A",
+        {
+            tag: "table",
+            content: [
+                { tag: "tr", content: [{ tag: "td", content: ["B"] }] },
+                { tag: "tbody", content: [{ tag: "tr", content: [{ tag: "th", content: ["C"] }] }] },
+            ],
+        },
+        "D",
+    ]);
+    assert.deepEqual(header, { tag: "th", content: ["E"] });
+    // The instruction consumes <table>, so there is no inner boundary.
+    assert.deepEqual(parser("<td><?x<table><thead>"), [{ tag: "td" }, { tag: "thead" }]);
 });
 
 test("foreign content uses canonical SVG names for matching and lower case for output", () => {

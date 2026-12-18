@@ -67,19 +67,25 @@ function endOn(parents, starts = parents) {
   for (const name of starts.split(" ")) implicit.set(name, targets);
 }
 
-for (const group of ["a", "li", "dd dt", "rt rp", "option", "th"]) endOn(group);
+for (const group of ["a", "rt rp", "option"]) endOn(group);
+endOn("p li", "li");
+endOn("p dd dt", "dd dt");
 endOn("option optgroup", "optgroup");
 endOn("button datalist option optgroup select textarea", "button datalist input output select textarea");
 endOn("head script", "body");
-endOn("thead tbody", "tbody tfoot");
+// A section boundary can end a cell, its row and the previous section.
+// The table itself is never a target, including inside another cell.
+endOn("td th tr thead tbody tfoot", "thead tbody tfoot");
 endOn("td th tr", "tr");
+endOn("td th", "th");
 endOn("td th thead", "td");
 
 const headings = "h1 h2 h3 h4 h5 h6";
 endOn(`p ${headings}`, headings);
 endOn(
   "p",
-  "address article aside blockquote details div dl fieldset figcaption figure footer form header hr main nav ol p pre section table ul",
+  "address article aside blockquote center details dialog dir div dl fieldset figcaption figure footer form header " +
+    "hgroup hr listing main menu nav ol p plaintext pre search section summary table ul xmp",
 );
 
 const rawEnds = new Map();

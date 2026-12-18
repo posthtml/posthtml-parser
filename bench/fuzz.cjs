@@ -20,11 +20,11 @@ for (const seed of seeds) {
 }
 
 const strict = [
-    ...("div p a span b li ul table tr td h1 h2 form select option button textarea dl dd dt ol thead tbody tfoot th " +
+    ...("div a span b li ul table tr td h1 h2 form select option button textarea dl dd dt ol " +
         "rt rp optgroup output datalist label pre blockquote section html head body frameset svg math foreignObject " +
         "foreignobject title desc mi text annotation-xml mo script style plaintext xmp iframe noembed noframes " +
         "br img input hr link meta frame basefont isindex command keygen menuitem image wbr source track embed " +
-        "param col area base BR STYLE Title TEXTAREA PLAINTEXT DIV SPAN FIGURE LI P UL A H3 TD TR TABLE FORM " +
+        "param col area base BR STYLE Title TEXTAREA PLAINTEXT DIV SPAN FIGURE LI UL A H3 TD TR TABLE FORM " +
         "SELECT OPTION BUTTON Xmp Iframe").split(" ").map((name) => `<${name}>`),
     ...("div p a b tr form textarea svg math foreignObject title script style xmp iframe SCRIPT TITLE DIV P")
         .split(" ").map((name) => `</${name}>`),
@@ -44,8 +44,16 @@ const strict = [
     "text", "123", "é", "😀", "\0", "\ud800", "\udfff", "\ufeff", "\u00a0", "\u2028", "\f", "\r\n", "\n", "\t",
     " ", ">", "'", '"', "=", "a < b", "]]", "--", "-", "!", "?", "`", "<\n", "< ", "x",
     "<1>", "<_x>", "<:x>", "</>", "</ x>", "</3>", "<x\ty>", "<x\n>", "<x%>", "<x.y>", "<x:y>", "<x-y>", "<x§>",
+    "<table><tr><td>A</td></tr></table>", "<p>text</p>", "<P>text</P>", '<p><div a=">',
 ];
 const full = strict.concat([
+    "<p>", "<P>", "<center>", "<dialog>", "<dir>", "<hgroup>", "<listing>", "<menu>", "<search>", "<summary>",
+    "<ul><li><p>a<li>b", "<dl><dt><p>c<dd>d", "<p>text<hgroup>", "<p>text<listing>",
+    "<thead>", "<tbody>", "<tfoot>", "<th>", "<TH>", "<TBODY>", "</table>", "</td>", "</th>", "</tbody>",
+    // An unfinished instruction can consume the opening <table>, leaving
+    // even a balanced fragment's <thead> to close a preceding cell.
+    "<table><thead><tr><th>H</th></tr></thead></table>", "<td><?x<table><thead>",
+    "<tr><td>A<th>B", "<tfoot><tr><td>F<tbody>", "<tbody><tr><td>B<thead>", "<thead><tr><th>H<tfoot>",
     "<", "<<", "/", "<!", "<?", "</x", "<x", "<x ", "<x a", "<x a=", '<x a="', '<x a="v', "<x a=b", "<div a='>'",
     "<x/", "</x/", "</x ", "<scr", "<script", "<Svg>", "<sVg>", "<MATH>", "<MaTh>", "</SVG>", "</Math>", "<SVg/>",
     "</x/<!y>", "</x <!y>", "</x/<?y?>", "</x >", "</script >", "</x a=b>", "</b/<!->", "<!y>", "<?y?>",

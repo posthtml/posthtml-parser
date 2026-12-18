@@ -61,6 +61,11 @@ truncated inputs from the development suite. Version 12.0.0 emits part of an
 unfinished tag as text. The prototype discards it, like the newer tokenizer.
 This list does not suppress other inputs ending in a partial tag.
 
+For six more upstream inputs, [implied-closures.cjs](../test/fixtures/implied-closures.cjs)
+pins both the published adapter's nested trees and the expected sibling
+trees, including source positions. In each HTML mode, returning to the old
+nesting fails the check even if the two parsers agree. XML keeps the nesting.
+
 ### Differential fuzzing
 
 On Node 24, two fixed seeds each generate 7,200 strings per alphabet. Each
@@ -69,13 +74,13 @@ failure prints the seed, iteration, input, options and error. To reproduce it,
 pass the reported seed and iteration as `--seed` and `--runs`.
 
 - **Strict** compares directly with the unmodified adapter.
-- **Full** adds mixed-case foreign roots, truncated tags and combinations that
-  expose adapter bugs. A [test-only tokenizer](fuzz-reference.cjs) adjusts
-  four event behaviors on the reference side before the adapter builds its
+- **Full** adds omitted end tags, mixed-case foreign roots, truncated tags and
+  combinations that expose adapter bugs. A [test-only tokenizer](fuzz-reference.cjs)
+  adjusts events on the reference side before the adapter builds its
   tree. The expected tree is independent of the prototype. Both modes compare
   the entire original input, with no skipped cases or matching by substring.
 
-The four differences proposed for PostHTML 1.0 are:
+The differences proposed for PostHTML 1.0 are:
 
 1. In HTML, `<SVG>` and `<MaTh>` establish foreign content while preserving
    spelling. This affects the whole subtree: `/>` closes elements, `<script>`
@@ -88,6 +93,12 @@ The four differences proposed for PostHTML 1.0 are:
 4. Skipped end-tag data cannot disguise the next comment, directive or text.
    For example, `</x/<!y><!--c-->` preserves `<!--c-->` and `</x ><?php x?>`
    honors a configured PHP directive. Existing element positions are preserved.
+5. In HTML, `<th>` closes an open `<td>`. Starting a new `<thead>`, `<tbody>`
+   or `<tfoot>` closes the preceding cell, row and section at the top of the
+   stack. A nested table is a boundary.
+6. A paragraph ends before additional block starts such as `<hgroup>` and
+   `<listing>`. A new `<li>`, `<dt>` or `<dd>` can close both the paragraph
+   and the preceding item.
 
 Only the fuzz reference uses tokenizer internals. Review it when changing
 the adapter dependency; the fixed corpus always uses the unmodified adapter.
@@ -109,8 +120,10 @@ node bench/record-upstream-inputs.cjs "$STUDY/htmlparser2" test/fixtures/upstrea
 node bench/record-upstream-inputs.cjs "$STUDY/htmlparser2-head" test/fixtures/upstream-133f4c6e.json
 ```
 
-These are inputs, **not a port of the upstream assertions**. The recorder runs
-Vitest on htmlparser2 itself. It records individual nonempty strings, including
+The recorder captures inputs, not the upstream assertions. The six cases
+above separately check that the new element is a sibling of the one just
+closed. The recorder runs Vitest on htmlparser2 itself. It records individual
+nonempty strings, including
 fragments from streaming tests, and removes duplicates within each revision.
 It also records the full `parseComplete` inputs in `Parser.events.spec.ts`
 with their options. The differential check applies htmlparser2's implicit
