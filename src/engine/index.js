@@ -382,20 +382,26 @@ function parse(html, options = {}) {
     const from = start + 2;
     if (html.startsWith("<!--", start)) return comment(from + 2);
     if (html.startsWith("<![CDATA[", start)) {
-      const end = html.indexOf("]]>", from + 7);
+      // XML, the recognizeCDATA option and foreign content read a section. Pure
+      // HTML makes a bogus comment of it that ends at the next '>', so markup
+      // inside it is not swallowed. Integration points are pending a decision.
+      const read = xml || options.recognizeCDATA || foreign;
+      const end = html.indexOf(read || context ? "]]>" : ">", from + 7);
+      if (!read) {
+        const data = html.slice(from, end === -1 ? length : end + (context ? 2 : 0));
+        attach(`<!--${data}-->`);
+        return end === -1 ? length + 1 : end + (context ? 3 : 1);
+      }
       if (end === -1) {
-        if (!xml) attach(`<!--${html.slice(from)}-->`);
-        else if (from + 7 < length) text(html.slice(from + 7));
-        return xml && from + 7 === length ? cursor : length + 1;
+        // Like browsers, an unclosed section runs to the end of the source.
+        // Missing delimiters are restored, not a second copy of them.
+        const content = html.slice(from + 7);
+        if (content) text(xml || options.recognizeCDATA || content.startsWith("<![CDATA[") ? content : `${html.slice(start)}]]>`);
+        return content ? length + 1 : cursor;
       }
-      if (xml || options.recognizeCDATA) text(html.slice(from + 7, end));
-      else if (foreign) {
-        // The adapter restores missing delimiters, not a second copy of them.
-        const content = html.slice(from + 7, end);
-        text(ignoredEnd !== start && !content.startsWith("<![CDATA[") ? html.slice(start, end + 3) : content);
-      } else {
-        attach(`<!--${html.slice(from, end + 2)}-->`);
-      }
+      const content = html.slice(from + 7, end);
+      if (xml || options.recognizeCDATA) text(content);
+      else text(ignoredEnd !== start && !content.startsWith("<![CDATA[") ? html.slice(start, end + 3) : content);
       return end + 3;
     }
     const pi = html[start + 1] === "?";

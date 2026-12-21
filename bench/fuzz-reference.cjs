@@ -6,11 +6,17 @@
 const { Tokenizer } = require("htmlparser2");
 const { parser } = require("../dist");
 const paragraphBreaks = new Set("center dialog dir hgroup listing menu plaintext search summary xmp li dd dt".split(" "));
+// The tokenizer does not export its state numbers. Read the two used below.
+const states = [new Tokenizer({}, {}), new Tokenizer({}, {})];
+states[0].write("<!x");
+states[1].write("<![CDATA[");
+const [BOGUS_COMMENT, SECTION] = states.map((tokenizer) => tokenizer.state);
 
 class Replay extends Tokenizer {
     constructor(options, backend) {
         super(options, backend);
         const callbacks = backend.cbs;
+        this.recognizes = !!options.recognizeCDATA;
 
         // Supply the close-before-open events that the published backend
         // lacks. Its own stack and location callbacks build the tree.
@@ -131,6 +137,28 @@ class Replay extends Tokenizer {
                 emit(data);
             };
         }
+    }
+
+    // Outside foreign content browsers end the `<![CDATA[` bogus comment at the
+    // next '>'. The published tokenizer ends it at ']]>' and swallows markup.
+    // Integration points keep the published behavior until a decision is made.
+    stateCDATASequence(code) {
+        super.stateCDATASequence(code);
+        // After the full match the tokenizer is in the section state.
+        if (this.state !== SECTION || this.xmlMode || this.recognizes) return;
+        if (!this.cbs.foreignContext.every((entry) => entry === 0)) return;
+        this.state = BOGUS_COMMENT;
+        this.sectionStart = this.index - 6;
+    }
+
+    // In foreign content, and with recognizeCDATA, an unclosed section is text
+    // to the end of the source, as in XML and in browsers.
+    handleTrailingCommentLikeData(endIndex) {
+        const section = this.state === SECTION && this.currentSequence.length === 3;
+        const text = this.recognizes || this.cbs.foreignContext[0] !== 0;
+        if (!section || this.xmlMode || !text) return super.handleTrailingCommentLikeData(endIndex);
+        if (this.sectionStart < endIndex) this.cbs.oncdata(this.sectionStart, endIndex, 0);
+        return true;
     }
 
     stateAfterClosingTagName(code) {

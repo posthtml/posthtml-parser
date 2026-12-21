@@ -66,7 +66,14 @@ pins both the published adapter's nested trees and the expected sibling
 trees, including source positions. In each HTML mode, returning to the old
 nesting fails the check even if the two parsers agree. XML keeps the nesting.
 [select-content.cjs](../test/fixtures/select-content.cjs) does the same for
-eight select and button inputs, which the matrix replays in every mode.
+eight select and button inputs, and [cdata-sections.cjs](../test/fixtures/cdata-sections.cjs)
+for nine CDATA inputs, with one pair of trees per `recognizeCDATA` setting.
+The matrix replays these inputs in every mode.
+
+A longer input may differ only because it contains a pinned difference, such as
+a recorded RSS document. The matrix removes halves of it while the two parsers
+still disagree and accepts it only when the exact pinned pair of trees remains.
+Any other difference fails.
 
 ### Differential fuzzing
 
@@ -109,12 +116,24 @@ The differences proposed for PostHTML 1.0 are:
    inside a `<select>` only does that. Inside a select, `<option>`,
    `<optgroup>` and `<hr>` end the open list items and paragraphs above them.
    `<textarea>`, `<datalist>` and `<output>` no longer close a select.
+8. In HTML content `<![CDATA[` is a bogus comment that ends at the next `>`,
+   as in browsers. The published adapter ends it at `]]>` and swallows the
+   markup in between; the link in a recorded RSS description became part of
+   the comment. In SVG and MathML an unclosed section is text up to the end of
+   the source, not a comment.
 
 The rules for 5–7 come from the HTML standard's "in body" mode. Of 72
 inputs parsed by Chrome 159, 69 round-trip to exactly the browser's markup.
 The other three hit general gaps that also exist in the adapter: browsers
 imply table sections, reconstruct active formatting elements and
 foster-parent invalid table content.
+
+**Open decision:** inside an HTML integration point (`mi`, `mo`, `mn`, `ms`,
+`mtext`, `annotation-xml`, `foreignObject`, `desc`, `title`) browsers read
+`<![CDATA[…]]>` as text. PostHTML 0.13.2 and the prototype make a comment of
+it, and a public test pins that for `<math><mi>`. The published adapter is kept
+there until the contract is decided. Chrome 159 confirmed the difference on
+six inputs.
 
 Only the fuzz reference uses tokenizer internals. Review it when changing
 the adapter dependency; the fixed corpus always uses the unmodified adapter.

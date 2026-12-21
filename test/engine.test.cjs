@@ -7,6 +7,7 @@ const { parser, Unsupported } = require(engine);
 const { difference } = require("../bench/inputs.cjs");
 const impliedClosures = require("./fixtures/implied-closures.cjs");
 const selectContent = require("./fixtures/select-content.cjs");
+const cdataSections = require("./fixtures/cdata-sections.cjs");
 
 // Run the existing public contract against the prototype, not the adapter.
 process.env.POSTHTML_PARSER_PACKAGE = require.resolve(engine);
@@ -114,6 +115,21 @@ test("select content and nested buttons follow browsers, not the adapter", () =>
     assert.deepEqual(parser("<select><option>A</option><optgroup label=g><button>B</button><option>C"), [
         { tag: "select", content: [{ tag: "option", content: ["A"] }, { tag: "optgroup", attrs: { label: "g" }, content: [{ tag: "button", content: ["B"] }, { tag: "option", content: ["C"] }] }] },
     ]);
+});
+
+test("CDATA sections in HTML content follow browsers", () => {
+    for (const sourceLocations of [false, true]) {
+        for (const recognizeCDATA of [false, true]) {
+            for (const [html, [, browser]] of cdataSections(sourceLocations, recognizeCDATA)) {
+                assert.deepEqual(parser(html, { sourceLocations, recognizeCDATA }), browser, html);
+            }
+        }
+    }
+    // An unclosed section in foreign content runs to the end and gets its delimiter back.
+    assert.deepEqual(parser("<svg><![CDATA[x"), [{ tag: "svg", content: ["<![CDATA[x]]>"] }]);
+    assert.deepEqual(parser("<svg><![CDATA["), [{ tag: "svg" }]);
+    // With the option an unclosed section is plain text, as a closed one is.
+    assert.deepEqual(parser("<b><![CDATA[x", { recognizeCDATA: true }), [{ tag: "b", content: ["x"] }]);
 });
 
 test("a paragraph ends before block, list and text-only starts", () => {
