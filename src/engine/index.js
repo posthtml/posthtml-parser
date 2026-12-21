@@ -2,7 +2,7 @@
 
 // Experimental string-to-tree parser. The published adapter remains the
 // reference; it is never called as a fallback by this implementation.
-const { implicit, integrationPoints, rawEnds, svgNames, voidTags } = require("./rules");
+const { implicit, integrationPoints, rawEnds, scope, svgNames, voidTags } = require("./rules");
 const decode = require("./decode");
 
 const DOCTYPE = { name: "!doctype", start: "<", end: ">" };
@@ -70,6 +70,7 @@ function parse(html, options = {}) {
   let context;
   let foreign = false;
   let cursor = 0;
+  let selects = 0;
 
   function attach(node) {
     if (parent) (parent.content ??= []).push(node);
@@ -129,8 +130,23 @@ function parse(html, options = {}) {
     return counts.has(tag);
   }
 
+  // The nearest open element with this name at or above the current node, or
+  // null when a table, a cell, a caption, a template, an integration point or
+  // a foreign root lies between. A button also stops at a select.
+  function inScope(name) {
+    if (name === "select" && !selects) return null;
+    const limit = context ? context.depth : -1;
+    for (let i = stack.length - 1; i > limit; i--) {
+      const tag = stack[i].tag;
+      if (tag === name) return stack[i];
+      if (scope.has(tag) || (name === "button" && tag === "select")) return null;
+    }
+    return null;
+  }
+
   function pop(end) {
     const node = stack.pop();
+    if (node.tag === "select") selects--;
     if (position) node.location.end = position(end);
     if (counts) {
       const n = counts.get(node.tag);
@@ -243,11 +259,22 @@ function parse(html, options = {}) {
       return length;
     }
     const tag = tagName(start, end);
-    const ignored = !xml && tag === "form" && isOpen("form");
-    // A name can close its parent even if the attributes never finish.
+    let ignored = !xml && tag === "form" && isOpen("form");
+    // A name can close its parents even if the attributes never finish.
     if (!xml && parent && !ignored) {
-      const targets = implicit.get(tag);
-      if (targets) {
+      const rule = implicit.get(tag);
+      if (rule instanceof Set) {
+        while (parent && rule.has(parent.tag)) pop(cursor - 1);
+      } else if (rule && rule.target) {
+        // Closed through whatever is open inside it, like an end tag.
+        const open = inScope(rule.target);
+        if (open) {
+          while (parent !== open) pop(cursor - 1);
+          pop(cursor - 1);
+          ignored = rule.ignored;
+        }
+      } else if (rule) {
+        const targets = rule.inside.size && inScope("select") ? rule.inside : rule.elsewhere;
         while (parent && targets.has(parent.tag)) pop(cursor - 1);
       }
     }
@@ -299,6 +326,7 @@ function parse(html, options = {}) {
       foreign = kind !== "html";
     }
     stack.push(node);
+    if (tag === "select") selects++;
     parent = node;
     if (counts) counts.set(tag, (counts.get(tag) || 0) + 1);
     if (!special) return next;

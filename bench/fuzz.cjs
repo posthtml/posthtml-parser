@@ -20,16 +20,16 @@ for (const seed of seeds) {
 }
 
 const strict = [
-    ...("div a span b li ul table tr td h1 h2 form select option button textarea dl dd dt ol " +
-        "rt rp optgroup output datalist label pre blockquote section html head body frameset svg math foreignObject " +
+    ...("div a span b li ul table tr td h1 h2 form dl dd dt ol " +
+        "rt rp label pre blockquote section html head body frameset svg math foreignObject " +
         "foreignobject title desc mi text annotation-xml mo script style plaintext xmp iframe noembed noframes " +
-        "br img input hr link meta frame basefont isindex command keygen menuitem image wbr source track embed " +
-        "param col area base BR STYLE Title TEXTAREA PLAINTEXT DIV SPAN FIGURE LI UL A H3 TD TR TABLE FORM " +
-        "SELECT OPTION BUTTON Xmp Iframe").split(" ").map((name) => `<${name}>`),
-    ...("div p a b tr form textarea svg math foreignObject title script style xmp iframe SCRIPT TITLE DIV P")
+        "br img link meta frame basefont isindex command keygen menuitem image wbr source track embed " +
+        "param col area base BR STYLE Title PLAINTEXT DIV SPAN FIGURE LI UL A H3 TD TR TABLE FORM " +
+        "Xmp Iframe").split(" ").map((name) => `<${name}>`),
+    ...("div p a b tr form svg math foreignObject title script style xmp iframe SCRIPT TITLE DIV P")
         .split(" ").map((name) => `</${name}>`),
     "<g/>", "<path/>", "<rect/>", "<script/>", "<style/>", "<title/>", "<plaintext/>", "<br/>", "<img/>",
-    "<script >", '<script type="x">', "<script\n>", "<IMG SRC=X>", "<INPUT A=1>", "<img src=x>",
+    "<script >", '<script type="x">', "<script\n>", "<IMG SRC=X>", "<img src=x>",
     "<!DOCTYPE html>", "<!doctype html>", "<!--c-->", "<!-->", "<!--->", "<!--a--!>", "<!--a-", "<![CDATA[x]]>",
     "<![CDATA[", "]]>", "<?pi?>", "<?php echo 1; ?>", "<?x", "<!e", "<!->", "<!>", "<!ENTITY x>", "<!DOCTYPE",
     "<!doctype", "<!--", "-->", "--!>", "?>", '<!DOCTYPE html PUBLIC "x">', "<!doctype html [ <!ENTITY y 'z'> ]>",
@@ -47,6 +47,12 @@ const strict = [
     "<table><tr><td>A</td></tr></table>", "<p>text</p>", "<P>text</P>", '<p><div a=">',
 ];
 const full = strict.concat([
+    // Select content and buttons: implied ends that the published adapter lacks.
+    "<button>", "<select>", "<option>", "<optgroup>", "<textarea>", "<datalist>", "<output>", "<input>", "<hr>",
+    "<BUTTON>", "<SELECT>", "<OPTION>", "<INPUT A=1>", "</select>", "</option>", "</button>", "</optgroup>",
+    "<select><option>A", "<select><button>", "<select><option>A<p>P", "<select><div><option>A</option></div><input>",
+    "<select><option>A<select>", "<button><div><button>A", "<button><select><button>", "<table><td><select><option>",
+    "<optgroup label=g>", "<input type=hidden>",
     "<p>", "<P>", "<center>", "<dialog>", "<dir>", "<hgroup>", "<listing>", "<menu>", "<search>", "<summary>",
     "<ul><li><p>a<li>b", "<dl><dt><p>c<dd>d", "<p>text<hgroup>", "<p>text<listing>",
     "<thead>", "<tbody>", "<tfoot>", "<th>", "<TH>", "<TBODY>", "</table>", "</td>", "</th>", "</tbody>",

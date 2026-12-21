@@ -65,6 +65,8 @@ For six more upstream inputs, [implied-closures.cjs](../test/fixtures/implied-cl
 pins both the published adapter's nested trees and the expected sibling
 trees, including source positions. In each HTML mode, returning to the old
 nesting fails the check even if the two parsers agree. XML keeps the nesting.
+[select-content.cjs](../test/fixtures/select-content.cjs) does the same for
+eight select and button inputs, which the matrix replays in every mode.
 
 ### Differential fuzzing
 
@@ -74,11 +76,12 @@ failure prints the seed, iteration, input, options and error. To reproduce it,
 pass the reported seed and iteration as `--seed` and `--runs`.
 
 - **Strict** compares directly with the unmodified adapter.
-- **Full** adds omitted end tags, mixed-case foreign roots, truncated tags and
-  combinations that expose adapter bugs. A [test-only tokenizer](fuzz-reference.cjs)
-  adjusts events on the reference side before the adapter builds its
-  tree. The expected tree is independent of the prototype. Both modes compare
-  the entire original input, with no skipped cases or matching by substring.
+- **Full** adds omitted end tags, select content, nested buttons, mixed-case
+  foreign roots, truncated tags and combinations that expose adapter bugs. A
+  [test-only tokenizer](fuzz-reference.cjs) adjusts events on the reference
+  side before the adapter builds its tree. The expected tree is independent of
+  the prototype. Both modes compare the entire original input, with no
+  skipped cases or matching by substring.
 
 The differences proposed for PostHTML 1.0 are:
 
@@ -99,6 +102,19 @@ The differences proposed for PostHTML 1.0 are:
 6. A paragraph ends before additional block starts such as `<hgroup>` and
    `<listing>`. A new `<li>`, `<dt>` or `<dd>` can close both the paragraph
    and the preceding item.
+7. Select content follows current browsers. A `<button>` stays inside an open
+   `<select>` and ends only the nearest open `<button>`, across other elements
+   up to a table, a cell, a foreign root or a select. An `<input>` ends the
+   enclosing select through whatever is open inside it, and a `<select>`
+   inside a `<select>` only does that. Inside a select, `<option>`,
+   `<optgroup>` and `<hr>` end the open list items and paragraphs above them.
+   `<textarea>`, `<datalist>` and `<output>` no longer close a select.
+
+The rules for 5–7 come from the HTML standard's "in body" mode. Of 72
+inputs parsed by Chrome 159, 69 round-trip to exactly the browser's markup.
+The other three hit general gaps that also exist in the adapter: browsers
+imply table sections, reconstruct active formatting elements and
+foster-parent invalid table content.
 
 Only the fuzz reference uses tokenizer internals. Review it when changing
 the adapter dependency; the fixed corpus always uses the unmodified adapter.
@@ -130,9 +146,10 @@ with their options. The differential check applies htmlparser2's implicit
 case and entity defaults to those inputs. It compares the resulting PostHTML
 trees, not event indices, chunk boundaries or lifecycle assertions.
 
-PostHTML applies local HTML recovery rules to the top of the stack and keeps
-legacy void elements for compatibility. It does not implement a browser's
-full tree-construction algorithm. Character references come from the
+PostHTML applies HTML recovery rules to consecutive matching parents and, for
+buttons and select content, up to the nearest scope boundary. It keeps legacy
+void elements for compatibility. It does not implement a browser's full
+tree-construction algorithm. Character references come from the
 [WHATWG named character reference table](https://html.spec.whatwg.org/entities.json)
 ([license](../src/engine/LICENSE-WHATWG)). `src/engine/entities.source.json` is
 that snapshot verbatim (SHA-256

@@ -13,6 +13,11 @@ const exceptions = require("./known-differences.json");
 const impliedClosures = require("../test/fixtures/implied-closures.cjs");
 const closures = impliedClosures(false);
 const locatedClosures = impliedClosures(true);
+const selectContent = require("../test/fixtures/select-content.cjs");
+const selects = selectContent(false);
+const locatedSelects = selectContent(true);
+// Inputs whose HTML trees must differ between the adapter and the prototype.
+const pinned = [new Map([...closures, ...selects]), new Map([...locatedClosures, ...locatedSelects])];
 
 const { values } = parseArgs({
     options: {
@@ -65,7 +70,7 @@ function check(label, inputs, defaults) {
             const actual = parse(html, options);
             // These inputs must diverge in HTML. A regression back to the
             // adapter's nesting must fail even if the two trees now agree.
-            const pair = !options?.xmlMode && (options?.sourceLocations ? locatedClosures : closures).get(html);
+            const pair = !options?.xmlMode && pinned[options?.sourceLocations ? 1 : 0].get(html);
             problem = pair ? difference(pair, [expected, actual]) : difference(expected, actual);
             if (!problem) {
                 if (pair) counts.known++;
@@ -93,7 +98,8 @@ function check(label, inputs, defaults) {
 }
 
 check("PostHTML", suiteInputs());
-const groups = { fixtures: fixtures() };
+// Select cases are not part of the recorded inputs; replay them in every mode.
+const groups = { fixtures: fixtures(), selects: [...selects.keys()].map((html) => ({ html })) };
 for (const revision of ["12.0.0", "133f4c6e"]) {
     const { inputs, events } = require(`../test/fixtures/upstream-${revision}.json`);
     groups[revision] = inputs.map((html) => ({ html }));

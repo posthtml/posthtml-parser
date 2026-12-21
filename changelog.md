@@ -2,6 +2,7 @@
 
 ### Development
 
+* In the experimental HTML parser, keep a `<button>` inside an open `<select>`, as browsers do, and follow the standard for select content: `<input>` ends the enclosing select, a nested `<select>` only closes the open one, and `<option>`, `<optgroup>` and `<hr>` end the open items above them. A `<button>` ends the nearest open `<button>`. XML parsing is unchanged. Fixes the customizable select report ([#408](https://github.com/posthtml/posthtml/issues/408)) for the prototype.
 * In the experimental HTML parser, close adjacent table cells and sections, and end paragraphs before list items and additional block elements. Preserve nesting in XML.
 * Include standalone TypeScript declarations in the private engine archive. CommonJS and ESM consumers can use the documented parser options and AST without installing a backend.
 * Check the private engine tarball on every supported Node.js runtime. The prototype now preserves source positions when tags are cut off and recognizes directives after end tags with extra data. [Differential fuzzing](bench/README.md#differential-fuzzing) checks both HTML and XML trees.

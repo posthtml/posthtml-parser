@@ -6,6 +6,7 @@ const engine = process.env.POSTHTML_ENGINE_PACKAGE || "../src/engine";
 const { parser, Unsupported } = require(engine);
 const { difference } = require("../bench/inputs.cjs");
 const impliedClosures = require("./fixtures/implied-closures.cjs");
+const selectContent = require("./fixtures/select-content.cjs");
 
 // Run the existing public contract against the prototype, not the adapter.
 process.env.POSTHTML_PARSER_PACKAGE = require.resolve(engine);
@@ -93,6 +94,26 @@ test("HTML closes cells, sections and paragraphs before opening siblings; XML pr
             assert.deepEqual(parser(html, { sourceLocations, xmlMode: true }), nested, html);
         }
     }
+});
+
+test("select content and nested buttons follow browsers, not the adapter", () => {
+    for (const sourceLocations of [false, true]) {
+        for (const [html, [, browser]] of selectContent(sourceLocations)) {
+            assert.deepEqual(parser(html, { sourceLocations }), browser, html);
+        }
+    }
+    // XML has no implied end tags: the second select stays open inside the first.
+    assert.deepEqual(parser("<select><option>A</option><select><option>B</option>", { xmlMode: true }), [
+        { tag: "select", content: [{ tag: "option", content: ["A"] }, { tag: "select", content: [{ tag: "option", content: ["B"] }] }] },
+    ]);
+    // A foreign root is a boundary for these rules.
+    assert.deepEqual(parser("<select><svg><input>"), [{ tag: "select", content: [{ tag: "svg", content: [{ tag: "input" }] }] }]);
+    assert.deepEqual(parser("<button><svg><button>A"), [{ tag: "button", content: [{ tag: "svg", content: [{ tag: "button", content: ["A"] }] }] }]);
+    // Outside a select an option only ends an open option, and an optgroup does not nest.
+    assert.deepEqual(parser("<option>A<hr>"), [{ tag: "option", content: ["A", { tag: "hr" }] }]);
+    assert.deepEqual(parser("<select><option>A</option><optgroup label=g><button>B</button><option>C"), [
+        { tag: "select", content: [{ tag: "option", content: ["A"] }, { tag: "optgroup", attrs: { label: "g" }, content: [{ tag: "button", content: ["B"] }, { tag: "option", content: ["C"] }] }] },
+    ]);
 });
 
 test("a paragraph ends before block, list and text-only starts", () => {
