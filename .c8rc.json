@@ -1,7 +1,10 @@
 {
   "all": true,
-  "extension": [".ts"],
-  "include": ["src/**/*.ts"],
-  "exclude-after-remap": true,
-  "reporter": ["lcov", "text"]
+  "include": ["src/engine/**/*.js"],
+  "reporter": ["lcov", "text"],
+  "check-coverage": true,
+  "statements": 100,
+  "functions": 100,
+  "lines": 100,
+  "branches": 95
 }

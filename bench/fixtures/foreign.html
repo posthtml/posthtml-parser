@@ -1,0 +1,28 @@
+<figure>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" aria-labelledby="chart">
+    <title id="chart">Temperature &amp; humidity</title>
+    <defs>
+      <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0" stop-color="#037"/>
+        <stop offset="1" stop-color="#acf"/>
+      </linearGradient>
+      <clipPath id="window"><rect width="320" height="140" rx="8"/></clipPath>
+    </defs>
+    <style><![CDATA[.plot > path { stroke: white; fill: none }]]></style>
+    <g class="plot" clip-path="url(#window)">
+      <rect width="320" height="140" fill="url(#sky)"/>
+      <path d="M0 125 L60 70 L120 80 L180 30 L240 40 L320 15"/>
+      <text x="12" y="24"><![CDATA[5 < t < 25]]></text>
+    </g>
+    <foreignObject x="10" y="145" width="300" height="35">
+      <div xmlns="http://www.w3.org/1999/xhtml">Sample interval: <b>10 min</b></div>
+    </foreignObject>
+    <circle cx="180" cy="30" r="3"/>
+  </svg>
+  <figcaption>
+    Mean value:
+    <math xmlns="http://www.w3.org/1998/Math/MathML">
+      <mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mn>2</mn></mfrac>
+    </math>
+  </figcaption>
+</figure>

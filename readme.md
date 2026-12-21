@@ -1,10 +1,10 @@
 # PostHTML Parser
 
-Parse HTML/XML into a [PostHTML AST](#posthtml-ast-format) using [htmlparser2](https://github.com/fb55/htmlparser2).
+Parse an HTML or XML string directly into a [PostHTML AST](#posthtml-ast-format). The parser has no runtime dependencies.
 
 ## Installation
 
-Requires Node.js `^20.19.0 || >=22.12.0`. These versions support synchronous CommonJS loading of the ESM-only `htmlparser2` backend. Both `require()` and native ESM imports expose the synchronous `parser` API.
+Requires Node.js `^20.19.0 || >=22.12.0`. Both `require()` and native ESM imports expose the synchronous `parser` API.
 
 TypeScript consumers need TypeScript 5.3 or later.
 
@@ -73,7 +73,24 @@ parser('<?php echo "Hello"; ?>', {
 });
 ```
 
+## Migrating from 0.13
+
+- Import the named `parser` from `posthtml-parser`. Update imports from `posthtml-parser/dist` or `posthtml-parser/dist/index.js` to the package root. The JavaScript and declarations ship directly with the package.
+- The nine options above keep their defaults. The old backend's `Tokenizer` hook is unsupported and throws an error with code `PPE_UNSUPPORTED`. Projects using it can supply a `parser` function to PostHTML's `process()` method. For example, install `posthtml-parser-legacy@npm:posthtml-parser@0.13.2` and use:
+
+  ```js
+  import { parser as legacy } from "posthtml-parser-legacy";
+  const result = await processor.process(html, {
+    parser: (source, options) => legacy(source, { ...options, Tokenizer: MyTokenizer })
+  });
+  ```
+
+- Check plugins that rely on recovery from incomplete tags, omitted end tags, tables, lists or customizable selects. For example, `<select><button>…</button></select>` now keeps the button inside the select.
+- In HTML mode, mixed-case SVG and MathML roots establish foreign content. CDATA directly inside a foreign element such as `<mi>` or `<foreignObject>` keeps its markers as text. Inside an HTML child it becomes a comment ending at the first `>`. Use `xmlMode: true` for XML feeds, or `recognizeCDATA: true` for plain section text.
+
 ## Contributing
+
+Run `npm run bench` after `npm ci` to compare the parser with 0.13.2 on the [included HTML fixtures](bench/fixtures). See the [benchmark guide](bench/README.md#run-the-speed-benchmark) for additional datasets and timing details.
 
 See [contributing and release instructions](https://github.com/posthtml/posthtml-parser/blob/master/.github/CONTRIBUTING.md) for development commands, commit guidelines, and publishing.
 

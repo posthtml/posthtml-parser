@@ -1,0 +1,29 @@
+<section class="catalog" aria-labelledby="heading" data-view="grid">
+  <h2 id="heading">Field guides</h2>
+  <form method=get action="/books/search">
+    <label for="q">Find a guide</label>
+    <input id=q type=search name=query placeholder="Title, author or ISBN" autofocus required>
+    <select name="format" multiple>
+      <optgroup label="Print">
+        <option value=paper selected>Paperback
+        <option value=cloth>Hardback
+      </optgroup>
+      <option value=epub>Digital
+    </select>
+    <button type=submit disabled>Search</button>
+  </form>
+  <ul class="results" data-filters='{"edition":2,"tags":["coast","birds"]}'>
+    <li id="bk-1" class="book featured" data-price="19.50" data-available data-title="The &quot;Blue&quot; Guide">
+      <a href=/books/coast/ hreflang=en rel=bookmark>
+        <img src="/covers/coast.jpg" alt="" width=160 height=240 decoding=async>
+        <span class="title">Birds of the Coast</span>
+      </a>
+      <button type="button" aria-pressed="false" data-action="save" data-id=1>Save</button>
+    <li id="bk-2" class="book" data-price="12" data-available data-title="Rock pools">
+      <a href="/books/pools/?ref=search&amp;page=2" hreflang="en" rel="bookmark">
+        <img src="/covers/pools.jpg" alt="A rock pool" width=160 height=240 loading=lazy>
+        <span class="title">Rock Pools</span>
+      </a>
+      <button type="button" aria-pressed="true" data-action="save" data-id=2>Saved</button>
+  </ul>
+</section>

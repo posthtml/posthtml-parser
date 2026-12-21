@@ -1,5 +1,4 @@
 const assert = require("node:assert/strict");
-const { pathToFileURL } = require("node:url");
 
 function checkParser(parser) {
   assert.equal(typeof parser, "function");
@@ -37,9 +36,14 @@ function checkParser(parser) {
 }
 
 async function main() {
-  const entry = require.resolve(process.argv[2] || process.env.POSTHTML_PARSER_PACKAGE || "..");
-  checkParser(require(entry).parser);
-  checkParser((await import(pathToFileURL(entry).href)).parser);
+  const entry = process.argv[2] || process.env.POSTHTML_PARSER_PACKAGE || "..";
+  const api = require(entry);
+  assert.deepEqual(Object.keys(api), ["parser"]);
+  checkParser(api.parser);
+  const specifier = entry === "posthtml-parser" ? entry : require("node:url").pathToFileURL(require.resolve(entry)).href;
+  const esm = await import(specifier);
+  assert.equal(esm.parser, api.parser);
+  checkParser(esm.parser);
   console.log("Package checks passed (CommonJS and native ESM).");
 }
 

@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Examples: <strong>text</strong> &amp; markup</title>
+    <style>
+      .preview > code::before { content: "<example>"; }
+      .preview > code::after { content: "</example>"; }
+    </style>
+    <script type="application/json">
+      {"labels":["<start>","</scripture>","x < y","A & B"],"threshold":0.001}
+    </script>
+  </head>
+  <body>
+    <textarea rows="4" name="example">&lt;p&gt;Keep <b>these</b> as text.&lt;/p&gt;</textarea>
+    <pre class="preview"><code>if (a &lt; b &amp;&amp; b &gt; 0) return a;</code></pre>
+    <script>
+      const samples = ["<p>one</p>", "<p>two</p>", "</script-template>"];
+      for (let i = 0; i < samples.length && i < 10; i++) {
+        if (samples[i].indexOf("<p>") === 0) console.log(samples[i]);
+      }
+    </script>
+    <iframe title="Example" srcdoc="&lt;p&gt;Hello&lt;/p&gt;"><p>Fallback</p></iframe>
+  </body>
+</html>
