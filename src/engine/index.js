@@ -382,21 +382,22 @@ function parse(html, options = {}) {
     const from = start + 2;
     if (html.startsWith("<!--", start)) return comment(from + 2);
     if (html.startsWith("<![CDATA[", start)) {
-      // XML, the recognizeCDATA option and foreign content read a section. Pure
-      // HTML makes a bogus comment of it that ends at the next '>', so markup
-      // inside it is not swallowed. Integration points are pending a decision.
-      const read = xml || options.recognizeCDATA || foreign;
-      const end = html.indexOf(read || context ? "]]>" : ">", from + 7);
+      // Browsers read a section when the current node is not an HTML element:
+      // in XML, with the option, in foreign content and in an integration
+      // point itself. Elsewhere it is a bogus comment that ends at the next
+      // '>', so markup inside it is not swallowed.
+      const read = xml || options.recognizeCDATA || foreign || (context?.kind === "html" && stack.length === context.depth + 1);
+      const end = html.indexOf(read ? "]]>" : ">", from + 7);
       if (!read) {
-        const data = html.slice(from, end === -1 ? length : end + (context ? 2 : 0));
-        attach(`<!--${data}-->`);
-        return end === -1 ? length + 1 : end + (context ? 3 : 1);
+        attach(`<!--${html.slice(from, end === -1 ? length : end)}-->`);
+        return end === -1 ? length + 1 : end + 1;
       }
       if (end === -1) {
         // Like browsers, an unclosed section runs to the end of the source.
         // Missing delimiters are restored, not a second copy of them.
         const content = html.slice(from + 7);
-        if (content) text(xml || options.recognizeCDATA || content.startsWith("<![CDATA[") ? content : `${html.slice(start)}]]>`);
+        const bare = xml || options.recognizeCDATA || content.startsWith("<![CDATA[") || ignoredEnd === start;
+        if (content) text(bare ? content : `${html.slice(start)}]]>`);
         return content ? length + 1 : cursor;
       }
       const content = html.slice(from + 7, end);

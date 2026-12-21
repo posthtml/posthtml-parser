@@ -23,6 +23,15 @@ const pinned = [false, true].map((locations) =>
     ),
 );
 
+// With lowerCaseTags the trees only differ in the spelling of tag names.
+const fold = (value) => {
+    if (Array.isArray(value)) return value.map(fold);
+    if (!value || typeof value !== "object") return value;
+    const node = { ...value, tag: typeof value.tag === "string" ? value.tag.toLowerCase() : value.tag };
+    if (value.content) node.content = fold(value.content);
+    return node;
+};
+
 // A longer input may disagree only because it contains a pinned difference.
 // Keep removing halves of it while the parsers still disagree, then require
 // the exact pinned pair of trees for what is left. Anything else is unexpected.
@@ -109,7 +118,9 @@ function check(label, inputs, defaults) {
             // These inputs must diverge in HTML. A regression back to the
             // adapter's nesting must fail even if the two trees now agree.
             const mode = options ?? {};
-            const pair = !mode.xmlMode && pinned[mode.sourceLocations ? 1 : 0][mode.recognizeCDATA ? 1 : 0].get(html);
+            let pair = !mode.xmlMode && pinned[mode.sourceLocations ? 1 : 0][mode.recognizeCDATA ? 1 : 0].get(html);
+            // The option only lowercases tag names in the same trees.
+            if (pair && mode.lowerCaseTags) pair = pair.map(fold);
             problem = pair ? difference(pair, [expected, actual]) : difference(expected, actual);
             if (!problem) {
                 if (pair) counts.known++;

@@ -128,12 +128,18 @@ The other three hit general gaps that also exist in the adapter: browsers
 imply table sections, reconstruct active formatting elements and
 foster-parent invalid table content.
 
-**Open decision:** inside an HTML integration point (`mi`, `mo`, `mn`, `ms`,
-`mtext`, `annotation-xml`, `foreignObject`, `desc`, `title`) browsers read
-`<![CDATA[…]]>` as text. PostHTML 0.13.2 and the prototype make a comment of
-it, and a public test pins that for `<math><mi>`. The published adapter is kept
-there until the contract is decided. Chrome 159 confirmed the difference on
-six inputs.
+9. Inside an HTML integration point (`mi`, `mo`, `mn`, `ms`, `mtext`,
+   `annotation-xml`, `foreignObject`, `desc`, `title`) a section is text,
+   as in browsers: the integration point is a foreign element itself. Its
+   children are HTML elements, so a section inside them is a comment. The
+   published adapter reports a comment in both places. Before 0.13, every
+   section in HTML mode was a comment, and 0.13.1 kept that for integration
+   points after making sections inside SVG text. The AST changes from a
+   comment string to text with markers; the rendered markup is the source
+   again instead of a comment.
+
+One quirk of the adapter is kept: after an ignored `</>` the markers of a
+following section are not restored.
 
 Only the fuzz reference uses tokenizer internals. Review it when changing
 the adapter dependency; the fixed corpus always uses the unmodified adapter.

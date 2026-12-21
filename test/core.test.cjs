@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { parser } = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
+const backend = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
+const { parser } = backend;
 
 test("should be parse doctype in uppercase", () => {
   const tree = parser("<!DOCTYPE html>");
@@ -53,8 +54,17 @@ test("should not duplicate CDATA markers in raw text elements", () => {
   assert.deepEqual(tree, expected);
 });
 
-test("should parse CDATA outside foreign content as a comment", () => {
+test("should parse CDATA in HTML content as a comment", () => {
   assert.deepEqual(parser("<div><![CDATA[a<b]]></div>"), [{ tag: "div", content: ["<!--[CDATA[a<b]]-->"] }]);
+  // Children of an HTML integration point are HTML elements.
+  assert.deepEqual(parser("<math><mi><b><![CDATA[x<y]]></b></mi></math>"), [
+    { tag: "math", content: [{ tag: "mi", content: [{ tag: "b", content: ["<!--[CDATA[x<y]]-->"] }] }] },
+  ]);
+});
+
+// The published adapter follows htmlparser2 12 here. In the integration point
+// itself browsers read text, which is what the direct engine does.
+test("should parse CDATA in an HTML integration point as a comment (published adapter)", { skip: typeof backend.parse === "function" }, () => {
   assert.deepEqual(parser("<math><mi><![CDATA[x<y]]></mi></math>"), [
     { tag: "math", content: [{ tag: "mi", content: ["<!--[CDATA[x<y]]-->"] }] },
   ]);

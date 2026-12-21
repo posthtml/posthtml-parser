@@ -30,7 +30,7 @@ const strict = [
         .split(" ").map((name) => `</${name}>`),
     "<g/>", "<path/>", "<rect/>", "<script/>", "<style/>", "<title/>", "<plaintext/>", "<br/>", "<img/>",
     "<script >", '<script type="x">', "<script\n>", "<IMG SRC=X>", "<img src=x>",
-    "<!DOCTYPE html>", "<!doctype html>", "<!--c-->", "<!-->", "<!--->", "<!--a--!>", "<!--a-", "<![CDATA[x]]>",
+    "<!DOCTYPE html>", "<!doctype html>", "<!--c-->", "<!-->", "<!--->", "<!--a--!>", "<!--a-",
     "]]>", "<?pi?>", "<?php echo 1; ?>", "<?x", "<!e", "<!->", "<!>", "<!ENTITY x>", "<!DOCTYPE",
     "<!doctype", "<!--", "-->", "--!>", "?>", '<!DOCTYPE html PUBLIC "x">', "<!doctype html [ <!ENTITY y 'z'> ]>",
     "<div a=1>", "<div a>", '<div a="1" a="2">', "<div a=1/>", "<div/>", "<div / >", "<div//x>", "<div =x>",
@@ -54,7 +54,8 @@ const full = strict.concat([
     "<select><option>A<select>", "<button><div><button>A", "<button><select><button>", "<table><td><select><option>",
     "<optgroup label=g>", "<input type=hidden>",
     // In HTML content a CDATA section is a bogus comment that ends at the next '>'.
-    "<![CDATA[", "<![CDATA[x>", "<![CDATA[a>b]]>", "<![CDATA[<div>", "<![CDATA[>", "<svg><![CDATA[x",
+    "<![CDATA[x]]>", "<![CDATA[", "<![CDATA[x>", "<![CDATA[a>b]]>", "<![CDATA[<div>", "<![CDATA[>", "<svg><![CDATA[x",
+    "<mi><![CDATA[x", "<desc><![CDATA[x",
     "<p>", "<P>", "<center>", "<dialog>", "<dir>", "<hgroup>", "<listing>", "<menu>", "<search>", "<summary>",
     "<ul><li><p>a<li>b", "<dl><dt><p>c<dd>d", "<p>text<hgroup>", "<p>text<listing>",
     "<thead>", "<tbody>", "<tfoot>", "<th>", "<TH>", "<TBODY>", "</table>", "</td>", "</th>", "</tbody>",

@@ -104,6 +104,32 @@ class Replay extends Tokenizer {
             callbacks.onopentag = (name, attrs) => open(name === "svg" || name === "math" ? spelling : name, attrs);
         }
 
+        // Browsers read a section wherever the current node is not an HTML
+        // element, so inside an HTML integration point itself as well.
+        // The backend's context stack does not say which namespace the current
+        // node has. Follow the element stack instead: inside foreign content a
+        // new element is foreign too; around HTML only the svg and math roots are.
+        const foreignNode = [false];
+        const unshift = backend.stack.unshift.bind(backend.stack);
+        backend.stack.unshift = (name) => {
+            const inForeign = backend.foreignContext[0] !== 0;
+            foreignNode.unshift(inForeign || /^(svg|math)$/.test(name));
+            return unshift(name);
+        };
+        const shift = backend.stack.shift.bind(backend.stack);
+        backend.stack.shift = () => {
+            foreignNode.shift();
+            return shift();
+        };
+        this.foreignNode = () => foreignNode[0] === true;
+        const oncdata = backend.oncdata.bind(backend);
+        backend.oncdata = (start, endIndex, offset) => {
+            if (this.xmlMode || this.recognizes || !this.foreignNode()) return oncdata(start, endIndex, offset);
+            backend.endIndex = endIndex;
+            backend.cbs.ontext(backend.getSlice(start, endIndex - offset));
+            backend.startIndex = endIndex + 1;
+        };
+
         // At EOF the tokenizer can emit a final character from index -1,
         // or a partial name while matching the opening of a text-only tag.
         // Preserve the reported position, but discard that text event.
@@ -139,14 +165,13 @@ class Replay extends Tokenizer {
         }
     }
 
-    // Outside foreign content browsers end the `<![CDATA[` bogus comment at the
-    // next '>'. The published tokenizer ends it at ']]>' and swallows markup.
-    // Integration points keep the published behavior until a decision is made.
+    // Where the current node is an HTML element, browsers end the `<![CDATA[`
+    // bogus comment at the next '>'. The published tokenizer ends it at ']]>'
+    // and swallows markup.
     stateCDATASequence(code) {
         super.stateCDATASequence(code);
         // After the full match the tokenizer is in the section state.
-        if (this.state !== SECTION || this.xmlMode || this.recognizes) return;
-        if (!this.cbs.foreignContext.every((entry) => entry === 0)) return;
+        if (this.state !== SECTION || this.xmlMode || this.recognizes || this.foreignNode()) return;
         this.state = BOGUS_COMMENT;
         this.sectionStart = this.index - 6;
     }
@@ -155,7 +180,7 @@ class Replay extends Tokenizer {
     // to the end of the source, as in XML and in browsers.
     handleTrailingCommentLikeData(endIndex) {
         const section = this.state === SECTION && this.currentSequence.length === 3;
-        const text = this.recognizes || this.cbs.foreignContext[0] !== 0;
+        const text = this.recognizes || this.cbs.foreignContext[0] !== 0 || this.foreignNode();
         if (!section || this.xmlMode || !text) return super.handleTrailingCommentLikeData(endIndex);
         if (this.sectionStart < endIndex) this.cbs.oncdata(this.sectionStart, endIndex, 0);
         return true;

@@ -2,10 +2,11 @@
 
 // Outside foreign content browsers turn `<![CDATA[` into a bogus comment that
 // ends at the next '>'. The published adapter ends it at ']]>' and swallows the
-// markup in between. In foreign content an unclosed section is text, not a
-// comment. For each input the first tree of a pair is the published adapter's;
-// browsers and the prototype build the second. One pair per `recognizeCDATA`
-// setting; a pair may agree where the setting makes no difference.
+// markup in between. In foreign content and inside an HTML integration point
+// itself a section is text, closed or not. For each input the first tree of a
+// pair is the published adapter's; browsers and the prototype build the second.
+// One pair per `recognizeCDATA` setting; a pair may agree where the setting
+// makes no difference.
 module.exports = function cdataSections(locations, recognized) {
     const cases = [
         [
@@ -205,6 +206,250 @@ module.exports = function cdataSections(locations, recognized) {
             [
                 ["[]]sdaf", "<!--[CDATA[foo-->"],
                 ["[]]sdaf", "foo"],
+            ],
+        ],
+        [
+            "<math><mi><![CDATA[x<y]]></mi></math>",
+            // recognizeCDATA: false
+            [
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 37 } },
+                        content: [
+                            {
+                                tag: "mi",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 30 } },
+                                content: ["<!--[CDATA[x<y]]-->"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 37 } },
+                        content: [
+                            {
+                                tag: "mi",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 30 } },
+                                content: ["<![CDATA[x<y]]>"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+            // recognizeCDATA: true
+            [
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 37 } },
+                        content: [
+                            {
+                                tag: "mi",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 30 } },
+                                content: ["x<y"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 37 } },
+                        content: [
+                            {
+                                tag: "mi",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 30 } },
+                                content: ["x<y"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+        ],
+        [
+            "<svg><foreignObject><![CDATA[x><b>]]></foreignObject></svg>",
+            // recognizeCDATA: false
+            [
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 59 } },
+                        content: [
+                            {
+                                tag: "foreignObject",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 53 } },
+                                content: ["<!--[CDATA[x><b>]]-->"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 59 } },
+                        content: [
+                            {
+                                tag: "foreignObject",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 53 } },
+                                content: ["<![CDATA[x><b>]]>"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+            // recognizeCDATA: true
+            [
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 59 } },
+                        content: [
+                            {
+                                tag: "foreignObject",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 53 } },
+                                content: ["x><b>"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 59 } },
+                        content: [
+                            {
+                                tag: "foreignObject",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 53 } },
+                                content: ["x><b>"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+        ],
+        [
+            "<svg><desc><![CDATA[x<y]]></desc>",
+            // recognizeCDATA: false
+            [
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 33 } },
+                        content: [
+                            {
+                                tag: "desc",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 33 } },
+                                content: ["<!--[CDATA[x<y]]-->"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 33 } },
+                        content: [
+                            {
+                                tag: "desc",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 33 } },
+                                content: ["<![CDATA[x<y]]>"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+            // recognizeCDATA: true
+            [
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 33 } },
+                        content: [
+                            {
+                                tag: "desc",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 33 } },
+                                content: ["x<y"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "svg",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 33 } },
+                        content: [
+                            {
+                                tag: "desc",
+                                location: { start: { line: 1, column: 6 }, end: { line: 1, column: 33 } },
+                                content: ["x<y"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+        ],
+        [
+            "<math><mtext><![CDATA[x<y]]></mtext>",
+            // recognizeCDATA: false
+            [
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 36 } },
+                        content: [
+                            {
+                                tag: "mtext",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 36 } },
+                                content: ["<!--[CDATA[x<y]]-->"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 36 } },
+                        content: [
+                            {
+                                tag: "mtext",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 36 } },
+                                content: ["<![CDATA[x<y]]>"],
+                            },
+                        ],
+                    },
+                ],
+            ],
+            // recognizeCDATA: true
+            [
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 36 } },
+                        content: [
+                            {
+                                tag: "mtext",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 36 } },
+                                content: ["x<y"],
+                            },
+                        ],
+                    },
+                ],
+                [
+                    {
+                        tag: "math",
+                        location: { start: { line: 1, column: 1 }, end: { line: 1, column: 36 } },
+                        content: [
+                            {
+                                tag: "mtext",
+                                location: { start: { line: 1, column: 7 }, end: { line: 1, column: 36 } },
+                                content: ["x<y"],
+                            },
+                        ],
+                    },
+                ],
             ],
         ],
     ];

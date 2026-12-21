@@ -130,6 +130,18 @@ test("CDATA sections in HTML content follow browsers", () => {
     assert.deepEqual(parser("<svg><![CDATA["), [{ tag: "svg" }]);
     // With the option an unclosed section is plain text, as a closed one is.
     assert.deepEqual(parser("<b><![CDATA[x", { recognizeCDATA: true }), [{ tag: "b", content: ["x"] }]);
+    // An integration point is a foreign element itself, so a section there is text.
+    // Its children are HTML elements, so a section inside them is a comment.
+    assert.deepEqual(parser("<math><mi><b><![CDATA[x<y]]></b></mi></math>"), [
+        { tag: "math", content: [{ tag: "mi", content: [{ tag: "b", content: ["<!--[CDATA[x<y]]-->"] }] }] },
+    ]);
+    assert.deepEqual(parser("<svg><foreignObject><desc><![CDATA[x<y]]></desc></foreignObject></svg>"), [
+        { tag: "svg", content: [{ tag: "foreignObject", content: [{ tag: "desc", content: ["<!--[CDATA[x<y]]-->"] }] }] },
+    ]);
+    assert.deepEqual(parser("<mi><![CDATA[x<y]]></mi>"), [{ tag: "mi", content: ["<!--[CDATA[x<y]]-->"] }]);
+    assert.deepEqual(parser("<svg><title><![CDATA[x<y]]></title></svg>"), [
+        { tag: "svg", content: [{ tag: "title", content: ["<![CDATA[x<y]]>"] }] },
+    ]);
 });
 
 test("a paragraph ends before block, list and text-only starts", () => {

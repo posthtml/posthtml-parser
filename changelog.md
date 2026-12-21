@@ -2,6 +2,7 @@
 
 ### Development
 
+* In the experimental HTML parser, read `<![CDATA[…]]>` as text inside MathML text integration points and SVG HTML integration points (`mi`, `mtext`, `foreignObject`, `desc`, `title`, `annotation-xml`), as browsers do. The published parser reports a comment there and turned the content into a comment in the output.
 * In the experimental HTML parser, treat `<![CDATA[` in HTML content as a bogus comment that ends at the next `>`, as browsers do. The published parser ends it at `]]>` and swallows the markup in between. In SVG and MathML an unclosed section is now text up to the end of the source. With `recognizeCDATA`, an unclosed section is text as well.
 * In the experimental HTML parser, keep a `<button>` inside an open `<select>`, as browsers do, and follow the standard for select content: `<input>` ends the enclosing select, a nested `<select>` only closes the open one, and `<option>`, `<optgroup>` and `<hr>` end the open items above them. A `<button>` ends the nearest open `<button>`. XML parsing is unchanged. Fixes the customizable select report ([#408](https://github.com/posthtml/posthtml/issues/408)) for the prototype.
 * In the experimental HTML parser, close adjacent table cells and sections, and end paragraphs before list items and additional block elements. Preserve nesting in XML.
