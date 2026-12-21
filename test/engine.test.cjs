@@ -110,11 +110,27 @@ test("select content and nested buttons follow browsers, not the adapter", () =>
     // A foreign root is a boundary for these rules.
     assert.deepEqual(parser("<select><svg><input>"), [{ tag: "select", content: [{ tag: "svg", content: [{ tag: "input" }] }] }]);
     assert.deepEqual(parser("<button><svg><button>A"), [{ tag: "button", content: [{ tag: "svg", content: [{ tag: "button", content: ["A"] }] }] }]);
-    // Outside a select an option only ends an open option, and an optgroup does not nest.
+    // Outside a select, hr leaves the option open.
     assert.deepEqual(parser("<option>A<hr>"), [{ tag: "option", content: ["A", { tag: "hr" }] }]);
     assert.deepEqual(parser("<select><option>A</option><optgroup label=g><button>B</button><option>C"), [
         { tag: "select", content: [{ tag: "option", content: ["A"] }, { tag: "optgroup", attrs: { label: "g" }, content: [{ tag: "button", content: ["B"] }, { tag: "option", content: ["C"] }] }] },
     ]);
+});
+
+test("select scope survives deep wrappers, nested buttons, and template boundaries", () => {
+    const depth = 8000;
+    const html = "<select>" + "<div>".repeat(depth) + "<option>x".repeat(depth) + "</div>".repeat(depth) +
+        "<template><select><option>inner</select></template><button><span><input>";
+    const [select, input] = parser(html);
+    let wrapper = select;
+    for (let i = 0; i < depth; i++) wrapper = wrapper.content[0];
+    assert.equal(wrapper.content.length, depth);
+    assert.deepEqual(wrapper.content.at(-1), { tag: "option", content: ["x"] });
+    assert.deepEqual(select.content.slice(1), [
+        { tag: "template", content: [{ tag: "select", content: [{ tag: "option", content: ["inner"] }] }] },
+        { tag: "button", content: [{ tag: "span" }] },
+    ]);
+    assert.deepEqual(input, { tag: "input" });
 });
 
 test("CDATA sections in HTML content follow browsers", () => {

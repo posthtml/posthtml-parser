@@ -121,6 +121,7 @@ if (!values.htmlnano) {
         const start = "<div>".repeat(depth);
         measure(`nested ${depth}`, [start + "</div>".repeat(depth)], 4);
         measure(`stray end tags ${depth}`, [start + "</span>".repeat(depth)], 4);
+        measure(`select options ${depth}`, ["<select>" + start + "<option>x".repeat(depth) + "</select>"], 2);
     }
     const link = '<a href="/docs" id="a" class="link" data-x="1" data-y="2" title="Mail &quot;x&quot;" rel="next" hidden>x</a>';
     measure("attributes", [link.repeat(4000)], 1);
