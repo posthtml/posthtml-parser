@@ -2,16 +2,14 @@
 
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const engine = process.env.POSTHTML_ENGINE_PACKAGE || "../src/engine";
-const { parser, Unsupported } = require(engine);
+const path = require("node:path");
+const entry = require.resolve(process.env.POSTHTML_PARSER_PACKAGE || "..");
+const { parser } = require(entry);
+const names = require(path.join(path.dirname(entry), "entities.json"));
 const { difference } = require("../bench/inputs.cjs");
 const impliedClosures = require("./fixtures/implied-closures.cjs");
 const selectContent = require("./fixtures/select-content.cjs");
 const cdataSections = require("./fixtures/cdata-sections.cjs");
-
-// Run the existing public contract against the prototype, not the adapter.
-process.env.POSTHTML_PARSER_PACKAGE = require.resolve(engine);
-require("./core.test.cjs");
 
 test("a deep miss does not corrupt repeated names, forms or foreign contexts", () => {
     const depth = 4000;
@@ -36,7 +34,6 @@ test("a deep miss does not corrupt repeated names, forms or foreign contexts", (
 });
 
 test("HTML named references match the complete WHATWG table as text and attributes", () => {
-    const names = require(`${engine}/entities.json`);
     const source = require("../src/engine/entities.source.json");
     assert.equal(Object.keys(names).length, 2231);
     for (const [name, characters] of Object.entries(names)) {
@@ -48,7 +45,6 @@ test("HTML named references match the complete WHATWG table as text and attribut
 });
 
 test("the compact entity table is a faithful projection of the WHATWG snapshot", () => {
-    const names = require(`${engine}/entities.json`);
     const source = require("../src/engine/entities.source.json");
     assert.deepEqual(Object.keys(names), Object.keys(source));
     for (const [name, entry] of Object.entries(source)) assert.equal(names[name], entry.characters, name);
@@ -97,7 +93,7 @@ test("HTML closes cells, sections and paragraphs before opening siblings; XML pr
     }
 });
 
-test("select content and nested buttons follow browsers, not the adapter", () => {
+test("select content and nested buttons respect enclosing elements", () => {
     for (const sourceLocations of [false, true]) {
         for (const [html, [, browser]] of selectContent(sourceLocations)) {
             assert.deepEqual(parser(html, { sourceLocations }), browser, html);
@@ -346,7 +342,7 @@ test("unfinished tags do not leak fragments at EOF", () => {
 });
 
 test("a custom tokenizer is explicitly unsupported rather than silently ignored", () => {
-    assert.throws(() => parser("<p>x", { Tokenizer: class {} }), Unsupported);
+    assert.throws(() => parser("<p>x", { Tokenizer: class {} }), { code: "PPE_UNSUPPORTED", feature: "Tokenizer" });
 });
 
 test("comparison checks empty content and key order even in deep documents", () => {

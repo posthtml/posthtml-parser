@@ -1,8 +1,8 @@
 "use strict";
 
 const { inspect, parseArgs } = require("node:util");
-const { parser } = require("../dist");
-const { parse } = require("../src/engine");
+const { parser } = require("posthtml-parser-reference");
+const { parser: parse } = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
 const { difference } = require("./inputs.cjs");
 const extended = require("./fuzz-reference.cjs");
 

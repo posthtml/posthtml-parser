@@ -2,9 +2,9 @@
 
 // Test-only reference for the extended alphabet. Adjust selected
 // events on one parser instance, then let the adapter build the entire tree.
-// Never read the prototype's code or output to decide what to expect.
+// Never read the candidate's code or output to decide what to expect.
 const { Tokenizer } = require("htmlparser2");
-const { parser } = require("../dist");
+const { parser } = require("posthtml-parser-reference");
 const paragraphBreaks = new Set("center dialog dir hgroup listing menu plaintext search summary xmp li dd dt".split(" "));
 // The tokenizer does not export its state numbers. Read the two used below.
 const states = [new Tokenizer({}, {}), new Tokenizer({}, {})];

@@ -22,32 +22,33 @@
       "email": "scrum@posthtml.org"
     }
   ],
-  "main": "dist",
+  "main": "src/engine/index.js",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc",
-    "dev": "tsc --watch",
     "bench": "node bench/time.cjs",
     "bench:htmlnano": "node bench/time.cjs --htmlnano artifacts/htmlnano",
-    "test": "npm run build && npm run test:coverage",
-    "test:unit": "node --test test/core.test.cjs",
-    "test:engine": "node --test test/engine.test.cjs && node test/package.cjs --engine && node bench/diff.cjs --matrix",
-    "test:engine:coverage": "c8 --config bench/c8.json npm run test:engine",
+    "test": "npm run test:coverage",
+    "test:unit": "node --test test/core.test.cjs test/engine.test.cjs",
+    "test:engine": "npm run test:unit && npm run test:package && node bench/diff.cjs --matrix",
     "test:fuzz": "node bench/fuzz.cjs",
-    "pack:engine": "node bench/pack.cjs",
-    "test:coverage": "c8 node --test test/core.test.cjs",
+    "test:coverage": "c8 npm run test:engine",
     "test:package": "node test/package.cjs",
-    "prepare": "npm run build",
+    "test:packed": "node test/packed.cjs",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p test/types/tsconfig.json",
+    "typecheck": "tsc --noEmit -p test/types/tsconfig.json",
     "typecheck:minimum": "npm exec --yes --package=typescript@5.3.3 -- tsc --noEmit -p test/types/tsconfig.json",
-    "check": "npm run build && npm run lint && npm run typecheck && npm run typecheck:minimum && npm run test:coverage && npm run test:package && npm run test:engine:coverage && npm run test:fuzz",
+    "check": "npm run lint && npm run typecheck && npm run typecheck:minimum && npm test && npm run test:fuzz",
     "prepublishOnly": "npm run check"
   },
   "files": [
-    "dist"
+    "src/engine/LICENSE-WHATWG",
+    "src/engine/decode.js",
+    "src/engine/entities.json",
+    "src/engine/index.d.ts",
+    "src/engine/index.js",
+    "src/engine/rules.js"
   ],
   "keywords": [
     "html",
@@ -56,17 +57,14 @@
     "posthtml",
     "posthtmltree"
   ],
-  "dependencies": {
-    "htmlparser2": "^12.0.0"
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^20.19.0",
     "c8": "^12.0.0",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "htmlparser2": "12.0.0",
+    "posthtml-parser-reference": "npm:posthtml-parser@0.13.2",
+    "typescript": "~6.0.3"
   },
-  "types": "dist/index.d.ts"
+  "types": "src/engine/index.d.ts"
 }

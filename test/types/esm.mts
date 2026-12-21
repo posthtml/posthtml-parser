@@ -1,4 +1,4 @@
-import { parser, type Node, type Options } from "../../dist/index.js";
+import { parser, type Node, type Options } from "posthtml-parser";
 
 const options: Options = {
   decodeEntities: true,

@@ -4,8 +4,8 @@ const path = require("node:path");
 const { parseArgs } = require("node:util");
 const { Parser } = require("htmlparser2");
 const { corpus, difference, fixtures, htmlnano } = require("./inputs.cjs");
-const { parse } = require("../src/engine");
-const { parser } = require("../dist");
+const { parser: parse } = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
+const { parser } = require("posthtml-parser-reference");
 
 const { values } = parseArgs({
     options: {
@@ -97,7 +97,7 @@ function measure(label, inputs, repeat, { pipelineMode = false, names } = {}) {
 }
 
 console.log(`${process.version} ${process.platform}/${process.arch}, median of ${rounds} rounds (ms per group)`);
-console.log("reference = current adapter, engine = prototype, bare = htmlparser2 without a tree");
+console.log("reference = posthtml-parser 0.13.2, engine = candidate, bare = htmlparser2 without a tree");
 if (values.corpus) {
     for (const set of ["dev", "holdout", "all"]) {
         for (const [name, group] of Object.entries(corpus(values.corpus, set))) {

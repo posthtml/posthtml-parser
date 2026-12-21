@@ -1,4 +1,4 @@
-import posthtmlParser = require("../..");
+import posthtmlParser = require("posthtml-parser");
 
 const options: posthtmlParser.Options = {
   xmlMode: true,

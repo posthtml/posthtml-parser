@@ -1,7 +1,6 @@
 "use strict";
 
-// Experimental string-to-tree parser. The published adapter remains the
-// reference; it is never called as a fallback by this implementation.
+// Build the PostHTML tree directly from a complete HTML or XML string.
 const { implicit, integrationPoints, rawEnds, scope, svgNames, voidTags } = require("./rules");
 const decode = require("./decode");
 
@@ -11,7 +10,7 @@ const INDEX_DEPTH = 64;
 
 class Unsupported extends Error {
   constructor(feature) {
-    super(`The engine does not support ${feature} yet`);
+    super(`posthtml-parser does not support a custom ${feature}`);
     this.code = "PPE_UNSUPPORTED";
     this.feature = feature;
   }
@@ -465,6 +464,4 @@ function parse(html, options = {}) {
   return root;
 }
 
-exports.parse = parse;
 exports.parser = parse;
-exports.Unsupported = Unsupported;

@@ -1,7 +1,9 @@
 {
-  "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "rootDir": ".",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "strict": true,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "paths": {

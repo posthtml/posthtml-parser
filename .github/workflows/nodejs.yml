@@ -30,7 +30,7 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Build, lint, check types and run tests
+      - name: Lint, check types, test and fuzz
         run: npm run check
         timeout-minutes: 10
 
@@ -41,30 +41,30 @@ jobs:
           path: |
             coverage/lcov.info
             coverage/lcov-report/
-            coverage/engine/lcov.info
-            coverage/engine/lcov-report/
           if-no-files-found: error
 
-      - name: Pack adapter and private engine
+      - name: Pack and test the public package
         run: |
           mkdir artifacts
           npm pack --ignore-scripts --pack-destination artifacts
-          npm run pack:engine
+          npm run test:packed -- artifacts/*.tgz --types
 
-      - name: Compile isolated CommonJS and ESM consumers of the private engine
-        run: |
-          mkdir "$RUNNER_TEMP/typed"
-          cp test/types/engine.{cts,mts} "$RUNNER_TEMP/typed/"
-          cd "$RUNNER_TEMP/typed"
-          echo '{"private":true}' > package.json
-          npm install --ignore-scripts --omit=dev "$GITHUB_WORKSPACE"/artifacts/engine/*.tgz
-          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --strict --noEmit --module NodeNext --target ES2022 engine.cts engine.mts
+      - name: Record benchmark on Linux x64
+        shell: bash
+        run: npm run bench | tee benchmark.txt
+
+      - name: Upload benchmark
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: benchmark-linux-x64
+          path: benchmark.txt
+          if-no-files-found: error
 
       - name: Upload npm artifact
         uses: actions/upload-artifact@v7.0.2
         with:
           name: npm-package
-          path: artifacts/**/*.tgz
+          path: artifacts/*.tgz
           if-no-files-found: error
 
   runtime:
@@ -75,8 +75,6 @@ jobs:
       fail-fast: false
       matrix:
         node: [20.19.0, 22.12.0, 22, 24, 26]
-    env:
-      POSTHTML_PARSER_PACKAGE: ${{ github.workspace }}/consumer/node_modules/posthtml-parser
 
     steps:
       - name: Clone repository
@@ -93,23 +91,5 @@ jobs:
           name: npm-package
           path: artifacts
 
-      - name: Install production package
-        run: |
-          mkdir consumer
-          node -e 'require("node:fs").writeFileSync("consumer/package.json", JSON.stringify({ private: true }))'
-          npm install --prefix consumer --ignore-scripts --omit=dev "$GITHUB_WORKSPACE"/artifacts/*.tgz
-
-      - name: Run all parser tests against the installed package
-        run: npm run test:unit
-
-      - name: Check CommonJS and ESM loading
-        run: npm run test:package
-
-      - name: Check the isolated engine against the installed adapter
-        env:
-          POSTHTML_ENGINE_PACKAGE: ${{ runner.temp }}/engine/node_modules/posthtml-parser
-        run: |
-          mkdir "$RUNNER_TEMP/engine"
-          echo '{"private":true}' > "$RUNNER_TEMP/engine/package.json"
-          npm install --prefix "$RUNNER_TEMP/engine" --ignore-scripts --omit=dev "$GITHUB_WORKSPACE"/artifacts/engine/*.tgz
-          npm run test:engine
+      - name: Test installed package, CommonJS, ESM and differential matrix
+        run: npm run test:packed -- artifacts/*.tgz

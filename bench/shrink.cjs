@@ -8,15 +8,15 @@
 const fs = require("node:fs");
 const { difference } = require("./inputs.cjs");
 
-const { parse, Unsupported } = require("../src/engine");
-const { parser } = require("../dist");
+const { parser: parse } = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
+const { parser } = require("posthtml-parser-reference");
 
 const differs = (html) => {
     const expected = parser(html);
     try {
         return !!difference(expected, parse(html));
     } catch (error) {
-        if (error instanceof Unsupported) return false;
+        if (error.code === "PPE_UNSUPPORTED") return false;
         return true;
     }
 };
@@ -36,5 +36,5 @@ for (let size = Math.max(1, html.length >> 1); size >= 1; size >>= 1) {
 }
 
 console.log(JSON.stringify(html));
-console.log("current parser:", JSON.stringify(parser(html)));
-console.log("engine:        ", JSON.stringify(parse(html)));
+console.log("0.13.2:  ", JSON.stringify(parser(html)));
+console.log("candidate:", JSON.stringify(parse(html)));

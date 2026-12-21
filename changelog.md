@@ -1,14 +1,16 @@
 ## Unreleased
 
+### Breaking Changes
+
+* The package now parses complete strings directly with no runtime dependencies. Import the named `parser` from the package root. The old `dist/` paths and custom `Tokenizer` hook are no longer supported. See [migration notes](readme.md#migrating-from-013).
+* In HTML mode, mixed-case SVG and MathML roots establish foreign content. CDATA directly inside an integration point such as `<mi>` or `<foreignObject>` now stays text with markers. In ordinary HTML content the comment ends at the first `>`, exposing subsequent markup. Unclosed foreign sections and sections with `recognizeCDATA` run to EOF as text.
+* Keep `<button>` inside a customizable `<select>` ([#408](https://github.com/posthtml/posthtml/issues/408)). An input closes the enclosing select, a nested select only ends the open one, and options, groups and separators close preceding items. Close adjacent table cells and sections, and end paragraphs before list items and additional block elements. XML keeps its nesting.
+* Discard incomplete tag fragments at EOF. Preserve source positions on implied closures and handle directives after end tags with extra data.
+
 ### Development
 
-* In the experimental HTML parser, read `<![CDATA[…]]>` as text inside MathML text integration points and SVG HTML integration points (`mi`, `mtext`, `foreignObject`, `desc`, `title`, `annotation-xml`), as browsers do. The published parser reports a comment there and turned the content into a comment in the output.
-* In the experimental HTML parser, treat `<![CDATA[` in HTML content as a bogus comment that ends at the next `>`, as browsers do. The published parser ends it at `]]>` and swallows the markup in between. In SVG and MathML an unclosed section is now text up to the end of the source. With `recognizeCDATA`, an unclosed section is text as well.
-* In the experimental HTML parser, keep a `<button>` inside an open `<select>`, as browsers do, and follow the standard for select content: `<input>` ends the enclosing select, a nested `<select>` only closes the open one, and `<option>`, `<optgroup>` and `<hr>` end the open items above them. A `<button>` ends the nearest open `<button>`. XML parsing is unchanged. Fixes the customizable select report ([#408](https://github.com/posthtml/posthtml/issues/408)) for the prototype.
-* In the experimental HTML parser, close adjacent table cells and sections, and end paragraphs before list items and additional block elements. Preserve nesting in XML.
-* Include standalone TypeScript declarations in the private engine archive. CommonJS and ESM consumers can use the documented parser options and AST without installing a backend.
-* Check the private engine tarball on every supported Node.js runtime. The prototype now preserves source positions when tags are cut off and recognizes directives after end tags with extra data. [Differential fuzzing](bench/README.md#differential-fuzzing) checks both HTML and XML trees.
-* On the [20-page htmlnano benchmark](bench/results/2026-12-15-htmlnano.md), the experimental parser built the same trees as 0.13.2 in 111.40 ms instead of 205.23 ms (1.84× as fast). Both minification profiles produced byte-identical output for every page. HTML-only minification took 5.95% less time; the full `max` preset showed no consistent speedup. The prototype is not the package entry point.
+* Ship JavaScript and standalone declarations directly. Verify the production tarball on every supported Node.js runtime and run [differential fuzzing](bench/README.md#differential-fuzzing) against the published 0.13.2 reference.
+* On the [20-page htmlnano benchmark](bench/results/2026-12-15-htmlnano.md), the initial prototype built the same trees as 0.13.2 in 111.40 ms instead of 205.23 ms (1.84× as fast). Both minification profiles produced byte-identical output for every page. HTML-only minification took 5.95% less time; the full `max` preset showed no consistent speedup.
 
 ## 0.13.2 (2026-12-13)
 

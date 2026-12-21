@@ -1,7 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const backend = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
-const { parser } = backend;
+const { parser } = require(process.env.POSTHTML_PARSER_PACKAGE || "..");
 
 test("should be parse doctype in uppercase", () => {
   const tree = parser("<!DOCTYPE html>");
@@ -62,11 +61,9 @@ test("should parse CDATA in HTML content as a comment", () => {
   ]);
 });
 
-// The published adapter follows htmlparser2 12 here. In the integration point
-// itself browsers read text, which is what the direct engine does.
-test("should parse CDATA in an HTML integration point as a comment (published adapter)", { skip: typeof backend.parse === "function" }, () => {
+test("should keep CDATA markers on the foreign element at an HTML integration point", () => {
   assert.deepEqual(parser("<math><mi><![CDATA[x<y]]></mi></math>"), [
-    { tag: "math", content: [{ tag: "mi", content: ["<!--[CDATA[x<y]]-->"] }] },
+    { tag: "math", content: [{ tag: "mi", content: ["<![CDATA[x<y]]>"] }] },
   ]);
 });
 
@@ -110,8 +107,7 @@ test("should not mark plaintext inside foreign content, raw text or XML", () => 
     { tag: "svg", content: [{ tag: "plaintext", content: ["x"] }] },
     { tag: "p", content: ["y"] },
   ]);
-  // htmlparser2 matches integration points by name, so this is the spelling it
-  // recognizes when tag names keep their source case.
+  // With case preservation only the canonical foreignObject name switches to HTML.
   assert.deepEqual(parser("<svg><foreignobject><plaintext>x</plaintext></foreignobject></svg>"), [
     { tag: "svg", content: [{ tag: "foreignobject", content: [{ tag: "plaintext", content: ["x"] }] }] },
   ]);

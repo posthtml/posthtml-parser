@@ -1,32 +1,26 @@
-# Direct PostHTML engine experiment
+# PostHTML parser verification and benchmarks
 
-`src/engine` builds a PostHTML tree directly from a complete string. It is
-plain JavaScript, has no npm dependencies and never delegates parsing to the
-reference adapter. The published entry point is still `dist` (the TypeScript
-adapter over htmlparser2). The experimental code is outside the npm file list.
+`src/engine` is the package entry point. The tests compare it with
+`posthtml-parser-reference`, an npm alias for `posthtml-parser@0.13.2`.
+The reference and `htmlparser2@12.0.0` are development dependencies.
 
-Use Node.js 24 and run `npm ci` in this repository. For a local experiment:
+Use Node.js 24 and run `npm ci` in this repository. No build is required:
 
 ```js
-const {parser} = require('./src/engine')
+const {parser} = require('.')
 const tree = parser('<Component checked />', {xmlMode: true, recognizeNoValueAttribute: true})
 // [{tag: 'Component', attrs: {checked: true}}]
 ```
 
 In the processor, pass the function as `posthtml(plugins).process(html, {parser})`.
-The prototype accepts the documented string parser options. A custom
-`Tokenizer` throws `Unsupported`. It does not implement htmlparser2's
+The parser accepts the nine documented options. A custom `Tokenizer` throws
+an error with code `PPE_UNSUPPORTED`. It does not implement htmlparser2's
 streaming, event, DOM or feed APIs.
 
-For integration testing, `npm run pack:engine` produces a **private** tarball
-under `artifacts/engine/`. It uses the current package name and version for
-substitution. Its [standalone declarations](../src/engine/index.d.ts) expose
-the PostHTML AST and the nine documented parser options. A custom `Tokenizer`
-is rejected at compile time as well as at runtime. CI compiles CommonJS and
-ESM consumers in an isolated install of the tarball. Never publish it.
-From the core checkout, supply the absolute
-path to this tarball to `npm run test:packed -- <core.tgz> --parser <engine.tgz>`,
-adding `--render <render.tgz>` to test the dependency-free renderer as well.
+The [standalone declarations](../src/engine/index.d.ts) describe the public
+API. `npm run test:packed -- <parser.tgz> --types` checks the real tarball,
+including its declarations, in an isolated consumer. For a coordinated
+release, follow the [candidate checklist](#release-candidate-checklist).
 
 ## Checks
 
@@ -39,13 +33,12 @@ node bench/diff.cjs --verbose 3
 node bench/shrink.cjs /path/to/failing.html
 ```
 
-`check` includes `test:engine` and `test:fuzz`. Build the reference with
-`npm run build` first if `npm ci` was run with `--ignore-scripts`.
+`check` includes `test:engine` and `test:fuzz`.
 `test:engine` runs the public contract and engine regressions, checks CommonJS
 and ESM and runs the differential matrix. CI repeats this against separate
-production installs of the adapter and the private engine on every runtime.
-On Node 24, `test:engine:coverage` measures the engine separately from the
-adapter. `coverage/engine/` must report 100% statements, functions and lines
+production installs of the reference and the candidate on every runtime.
+On Node 24, `test:coverage` measures the engine. `coverage/` must
+report 100% statements, functions and lines
 and at least 95% branches before fuzzing starts.
 
 The differential check replays the PostHTML suite's captured `(html, options)`
@@ -56,9 +49,9 @@ valueless attributes, self-closing tags, CDATA and entity decoding separately.
 Unexpected mismatches, unsupported inputs or an empty selection fail the run.
 `--strict` also fails on known differences.
 
-`known-differences.json` pins exact `[adapter, prototype]` outputs for 17
+`known-differences.json` pins exact `[adapter, candidate]` outputs for 17
 truncated inputs from the development suite. Version 12.0.0 emits part of an
-unfinished tag as text. The prototype discards it, like the newer tokenizer.
+unfinished tag as text. The new parser discards it, like the newer tokenizer.
 This list does not suppress other inputs ending in a partial tag.
 
 For six more upstream inputs, [implied-closures.cjs](../test/fixtures/implied-closures.cjs)
@@ -67,13 +60,13 @@ trees, including source positions. In each HTML mode, returning to the old
 nesting fails the check even if the two parsers agree. XML keeps the nesting.
 [select-content.cjs](../test/fixtures/select-content.cjs) does the same for
 eight select and button inputs, and [cdata-sections.cjs](../test/fixtures/cdata-sections.cjs)
-for nine CDATA inputs, with one pair of trees per `recognizeCDATA` setting.
+for thirteen CDATA inputs, with one pair of trees per `recognizeCDATA` setting.
 The matrix replays these inputs in every mode.
 
-A longer input may differ only because it contains a pinned difference, such as
-a recorded RSS document. The matrix removes halves of it while the two parsers
-still disagree and accepts it only when the exact pinned pair of trees remains.
-Any other difference fails.
+For the recorded RSS feed in HTML mode, the matrix checks the original
+description before replacing that one expectation with the recovered comment,
+link and text. It compares the entire tree. Use `bench/shrink.cjs` only to
+diagnose a failure. The `known` count includes only differing trees.
 
 ### Differential fuzzing
 
@@ -87,7 +80,7 @@ pass the reported seed and iteration as `--seed` and `--runs`.
   foreign roots, truncated tags and combinations that expose adapter bugs. A
   [test-only tokenizer](fuzz-reference.cjs) adjusts events on the reference
   side before the adapter builds its tree. The expected tree is independent of
-  the prototype. Both modes compare the entire original input, with no
+  the candidate. Both modes compare the entire original input, with no
   skipped cases or matching by substring.
 
 The differences proposed for PostHTML 1.0 are:
@@ -122,12 +115,6 @@ The differences proposed for PostHTML 1.0 are:
    the comment. In SVG and MathML an unclosed section is text up to the end of
    the source, not a comment.
 
-The rules for 5–7 come from the HTML standard's "in body" mode. Of 72
-inputs parsed by Chrome 159, 69 round-trip to exactly the browser's markup.
-The other three hit general gaps that also exist in the adapter: browsers
-imply table sections, reconstruct active formatting elements and
-foster-parent invalid table content.
-
 9. Inside an HTML integration point (`mi`, `mo`, `mn`, `ms`, `mtext`,
    `annotation-xml`, `foreignObject`, `desc`, `title`) a section is text,
    as in browsers: the integration point is a foreign element itself. Its
@@ -137,6 +124,10 @@ foster-parent invalid table content.
    points after making sections inside SVG text. The AST changes from a
    comment string to text with markers; the rendered markup is the source
    again instead of a comment.
+
+The select tests check the source tree. Browsers can insert table rows and
+sections, reconstruct formatting, move misplaced table content and populate
+`selectedcontent` at runtime. PostHTML leaves these operations to the browser.
 
 One quirk of the adapter is kept: after an ignored `</>` the markers of a
 following section are not restored.
@@ -202,7 +193,7 @@ and the eight-mode AST comparison in `npm run test:engine`. CI checks the
 trees, not elapsed time. The default benchmark also runs synthetic stress
 cases for nesting, stray closing tags, attributes, raw text and comments.
 
-Each row gives median milliseconds, the adapter-to-prototype speed ratio
+Each row gives median milliseconds, the adapter-to-candidate speed ratio
 and their throughput in decimal MB/s. `bare` is htmlparser2 with the same
 case/entity options and only an end callback, **without building a tree**.
 The benchmark fails before timing a group if the two trees differ.
@@ -258,3 +249,26 @@ Each directory is sorted independently; even indices are the development
 subset and odd indices the comparison subset. The latter is a fixed split,
 not fresh unseen data after the first run. Template batches are repeated
 100 times and divided by 100.
+
+## Release candidate checklist
+
+1. Run `npm ci` and `npm run check` on Node 24. Check the packed parser with
+   `npm run test:packed -- <parser.tgz> --types`. Require a clean consumer
+   with one package, both module loaders, both compilers, the full test suite
+   and zero unexpected matrix differences on every supported runtime.
+2. From the core checkout, run `npm run test:packed -- <core.tgz> --parser
+   <parser.tgz> --render <render.tgz>`. Install all three archives together
+   in a fresh project without overrides and verify the exact candidate versions
+   with `npm ls --omit=dev --all`. Verify sync and async plugin output for
+   select, CDATA, plaintext, directives, boolean attributes and templates.
+3. Recheck htmlnano, Eleventy, gulp-posthtml, include, expressions and modules.
+   Record each revision, lockfile, resolved parser and baseline. Keep legacy
+   plugins on their declared major versions; forced substitutions are separate
+   experiments. Investigate every new failure. Check the archived pages and
+   review the Linux x64 benchmark artifact alongside local timings.
+4. After approval, release the parser and renderer under `next`, verify their
+   registry artifacts, then pin their exact prerelease versions in core.
+   Verify `posthtml@next` in a fresh application and confirm `latest` is
+   unchanged. Keep a candidate available for feedback for at least two weeks.
+   For a blocking regression, publish a corrected candidate after repeating
+   these checks and restart the observation period.
