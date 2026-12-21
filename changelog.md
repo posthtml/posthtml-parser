@@ -1,9 +1,11 @@
 ## Unreleased
 
+## 1.0.0-rc.1 (2026-12-21)
+
 ### Breaking Changes
 
 * The package now parses complete strings directly with no runtime dependencies. Import the named `parser` from the package root. The old `dist/` paths and custom `Tokenizer` hook are no longer supported. See [migration notes](readme.md#migrating-from-013).
-* In HTML mode, mixed-case SVG and MathML roots establish foreign content. CDATA directly inside an integration point such as `<mi>` or `<foreignObject>` now stays text with markers. In ordinary HTML content the comment ends at the first `>`, exposing subsequent markup. Unclosed foreign sections and sections with `recognizeCDATA` run to EOF as text.
+* In HTML mode, mixed-case SVG and MathML roots establish foreign content. CDATA directly inside an integration point such as `<mi>` or `<foreignObject>` now stays text with markers. In ordinary HTML content the comment ends at the first `>`, exposing subsequent markup. Unclosed sections in foreign content or with `recognizeCDATA` run to EOF as text.
 * Keep `<button>` inside a customizable `<select>` ([#408](https://github.com/posthtml/posthtml/issues/408)). An input closes the enclosing select, a nested select only ends the open one, and options, groups and separators close preceding items. Close adjacent table cells and sections, and end paragraphs before list items and additional block elements. XML keeps its nesting.
 * Discard incomplete tag fragments at EOF. Preserve source positions on implied closures and handle directives after end tags with extra data.
 
