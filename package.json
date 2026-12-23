@@ -1,6 +1,6 @@
 {
   "name": "posthtml-parser",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0",
   "description": "Parse HTML/XML to PostHTMLTree",
   "license": "MIT",
   "repository": {
