@@ -1,5 +1,9 @@
 ## Unreleased
 
+## 1.0.0 (2026-12-23)
+
+* No changes since 1.0.0-rc.1.
+
 ## 1.0.0-rc.1 (2026-12-21)
 
 ### Breaking Changes
