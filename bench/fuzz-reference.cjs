@@ -129,6 +129,18 @@ class Replay extends Tokenizer {
             backend.cbs.ontext(backend.getSlice(start, endIndex - offset));
             backend.startIndex = endIndex + 1;
         };
+        // Integration points are foreign elements themselves, so `/>` closes
+        // them too, even though `foreignContext[0]` has already switched to HTML.
+        const onselfclosingtag = backend.onselfclosingtag.bind(backend);
+        backend.onselfclosingtag = (endIndex) => {
+            if (!this.xmlMode && this.foreignNode() && !backend.isInForeignContext()) {
+                backend.endIndex = endIndex;
+                backend.closeCurrentTag(false);
+                backend.startIndex = endIndex + 1;
+                return;
+            }
+            onselfclosingtag(endIndex);
+        };
 
         // At EOF the tokenizer can emit a final character from index -1,
         // or a partial name while matching the opening of a text-only tag.

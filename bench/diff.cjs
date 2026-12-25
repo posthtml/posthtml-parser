@@ -14,14 +14,17 @@ const exceptions = require("./known-differences.json");
 const impliedClosures = require("../test/fixtures/implied-closures.cjs");
 const selectContent = require("../test/fixtures/select-content.cjs");
 const cdataSections = require("../test/fixtures/cdata-sections.cjs");
+const foreignSelfClosing = require("../test/fixtures/foreign-self-closing.cjs");
 const selects = selectContent(false);
 const sections = cdataSections(false, false);
+const selfClosing = foreignSelfClosing(false);
 // Pin both outputs, even for modes where the two parsers must agree.
 const pinned = [false, true].map((locations) =>
     [false, true].map((recognized) =>
         new Map([...impliedClosures(locations), ...selectContent(locations), ...cdataSections(locations, recognized)]),
     ),
 );
+const pinnedSelfClosing = [false, true].map((locations) => foreignSelfClosing(locations));
 
 // With lowerCaseTags the trees only differ in the spelling of tag names.
 const fold = (value) => {
@@ -98,7 +101,10 @@ function check(label, inputs, defaults) {
         try {
             const actual = parse(html, options);
             const mode = options ?? {};
-            let pair = !mode.xmlMode && pinned[mode.sourceLocations ? 1 : 0][mode.recognizeCDATA ? 1 : 0].get(html);
+            let pair =
+                !mode.xmlMode &&
+                (pinned[mode.sourceLocations ? 1 : 0][mode.recognizeCDATA ? 1 : 0].get(html) ||
+                    (!mode.recognizeSelfClosing && pinnedSelfClosing[mode.sourceLocations ? 1 : 0].get(html)));
             if (pair && mode.lowerCaseTags) pair = pair.map(fold);
             if (Object.hasOwn(exceptions, html) && (!mode.xmlMode || /[ /]$/.test(html))) {
                 pair = exceptions[html];
@@ -130,11 +136,12 @@ function check(label, inputs, defaults) {
 }
 
 check("PostHTML", suiteInputs());
-// Select and CDATA cases are not all recorded inputs; replay them in every mode.
+// Select, CDATA and self-closing integration-point cases are not all recorded inputs; replay them in every mode.
 const groups = {
     fixtures: fixtures(),
     selects: [...selects.keys()].map((html) => ({ html })),
     sections: [...sections.keys()].map((html) => ({ html })),
+    selfClosing: [...selfClosing.keys()].map((html) => ({ html })),
 };
 for (const revision of ["12.0.0", "133f4c6e"]) {
     const { inputs, events } = require(`../test/fixtures/upstream-${revision}.json`);
