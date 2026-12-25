@@ -10,6 +10,7 @@ const { difference } = require("../bench/inputs.cjs");
 const impliedClosures = require("./fixtures/implied-closures.cjs");
 const selectContent = require("./fixtures/select-content.cjs");
 const cdataSections = require("./fixtures/cdata-sections.cjs");
+const foreignSelfClosing = require("./fixtures/foreign-self-closing.cjs");
 
 test("a deep miss does not corrupt repeated names, forms or foreign contexts", () => {
     const depth = 4000;
@@ -153,6 +154,54 @@ test("CDATA sections in HTML content follow browsers", () => {
     assert.deepEqual(parser("<mi><![CDATA[x<y]]></mi>"), [{ tag: "mi", content: ["<!--[CDATA[x<y]]-->"] }]);
     assert.deepEqual(parser("<svg><title><![CDATA[x<y]]></title></svg>"), [
         { tag: "svg", content: [{ tag: "title", content: ["<![CDATA[x<y]]>"] }] },
+    ]);
+});
+
+test("self-closing HTML integration points close in foreign content and keep foreign mode", () => {
+    for (const sourceLocations of [false, true]) {
+        for (const [html, [, browser]] of foreignSelfClosing(sourceLocations)) {
+            assert.deepEqual(parser(html, { sourceLocations }), browser, html);
+            assert.deepEqual(parser(html, { sourceLocations, xmlMode: true }), browser, html);
+        }
+    }
+    // Remaining MathML text integration points and mixed-case roots.
+    for (const tag of ["mo", "mn", "ms", "mtext"]) {
+        assert.deepEqual(parser(`<math><${tag}/><mi>x</mi></math>`), [
+            { tag: "math", content: [{ tag }, { tag: "mi", content: ["x"] }] },
+        ]);
+    }
+    assert.deepEqual(parser("<SVG><title/><g/></SVG>"), [
+        { tag: "SVG", content: [{ tag: "title" }, { tag: "g" }] },
+    ]);
+    assert.deepEqual(parser("<MaTh><mi/><mn>1</mn></MaTh>"), [
+        { tag: "MaTh", content: [{ tag: "mi" }, { tag: "mn", content: ["1"] }] },
+    ]);
+    assert.deepEqual(parser("<svg><foreignObject/><TITLE/><g/></svg>", { lowerCaseTags: true }), [
+        { tag: "svg", content: [{ tag: "foreignobject" }, { tag: "title" }, { tag: "g" }] },
+    ]);
+    // Foreign mode stays active after a self-closing integration point.
+    assert.deepEqual(parser("<svg><title/><![CDATA[x]]></svg>"), [
+        { tag: "svg", content: [{ tag: "title" }, "<![CDATA[x]]>"] },
+    ]);
+    assert.deepEqual(parser("<svg><foreignObject/><plaintext>x</plaintext></svg>"), [
+        { tag: "svg", content: [{ tag: "foreignObject" }, { tag: "plaintext", content: ["x"] }] },
+    ]);
+    assert.deepEqual(parser("<svg><desc/><script><g/></script></svg>"), [
+        { tag: "svg", content: [{ tag: "desc" }, { tag: "script", content: [{ tag: "g" }] }] },
+    ]);
+    // Outside foreign content, inside an open integration point, or with XML
+    // self-closing disabled, the slash does not close the element.
+    assert.deepEqual(parser("<title/><div></div>"), [{ tag: "title", content: ["<div></div>"] }]);
+    assert.deepEqual(parser("<desc/>x"), [{ tag: "desc", content: ["x"] }]);
+    assert.deepEqual(parser("<mi/>x"), [{ tag: "mi", content: ["x"] }]);
+    assert.deepEqual(parser("<svg><foreignObject><title/>x</foreignObject></svg>"), [
+        { tag: "svg", content: [{ tag: "foreignObject", content: [{ tag: "title", content: ["x</foreignObject></svg>"] }] }] },
+    ]);
+    assert.deepEqual(parser("<svg><title><div/>x</title></svg>"), [
+        { tag: "svg", content: [{ tag: "title", content: [{ tag: "div", content: ["x"] }] }] },
+    ]);
+    assert.deepEqual(parser("<svg><title/><rect/></svg>", { xmlMode: true, recognizeSelfClosing: false }), [
+        { tag: "svg", content: [{ tag: "title", content: [{ tag: "rect" }] }] },
     ]);
 });
 

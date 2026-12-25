@@ -294,7 +294,9 @@ function parse(html, options = {}) {
       if (folded === "svg" || folded === "math") kind = folded;
       else if (foreign && integrationPoints.has(tag)) kind = "html";
     }
-    if (slash && (selfClosing || (kind ? kind !== "html" : foreign))) {
+    // A foreign element closes on '/>', including HTML integration points
+    // themselves; only their children are parsed as HTML.
+    if (slash && (selfClosing || foreign || kind)) {
       if (lowerTags) node.tag = tag.toLowerCase();
       return next;
     }
