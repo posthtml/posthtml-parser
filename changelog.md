@@ -1,5 +1,7 @@
 ## Unreleased
 
+* Include the closing `>` in source locations when an end tag has trailing whitespace, so the next element starts at the correct position.
+
 ## 1.0.0 (2026-12-23)
 
 * No changes since 1.0.0-rc.1.

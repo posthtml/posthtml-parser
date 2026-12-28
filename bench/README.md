@@ -125,6 +125,10 @@ The differences proposed for PostHTML 1.0 are:
    comment string to text with markers; the rendered markup is the source
    again instead of a comment.
 
+10. Source locations include the final `>` in an end tag with trailing
+    whitespace. The published adapter stops at the first whitespace and
+    starts a following element inside the preceding end tag.
+
 The select tests check the source tree. Browsers can insert table rows and
 sections, reconstruct formatting, move misplaced table content and populate
 `selectedcontent` at runtime. PostHTML leaves these operations to the browser.
