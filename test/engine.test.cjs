@@ -205,6 +205,62 @@ test("self-closing HTML integration points close in foreign content and keep for
     ]);
 });
 
+test("HTML breakout start tags close foreign content like browsers", () => {
+    assert.deepEqual(parser("<svg><g/><img/></svg>"), [
+        { tag: "svg", content: [{ tag: "g" }] },
+        { tag: "img" },
+    ]);
+    assert.deepEqual(parser("<svg><g/><p>x</p></svg>"), [
+        { tag: "svg", content: [{ tag: "g" }] },
+        { tag: "p", content: ["x"] },
+    ]);
+    assert.deepEqual(parser("<svg><br/></svg>"), [{ tag: "svg" }, { tag: "br" }]);
+    assert.deepEqual(parser("<math><mi/><b>x</b></math>"), [
+        { tag: "math", content: [{ tag: "mi" }] },
+        { tag: "b", content: ["x"] },
+    ]);
+    assert.deepEqual(parser("<svg><g><span>x</span></g></svg>"), [
+        { tag: "svg", content: [{ tag: "g" }] },
+        { tag: "span", content: ["x"] },
+    ]);
+    // Nested foreign roots are all closed before the HTML tag is reopened.
+    assert.deepEqual(parser("<svg><g><math><mrow><i>x</i></mrow></math></g></svg>"), [
+        { tag: "svg", content: [{ tag: "g", content: [{ tag: "math", content: [{ tag: "mrow" }] }] }] },
+        { tag: "i", content: ["x"] },
+    ]);
+    // Only <font> with a color, face or size attribute breaks out.
+    assert.deepEqual(parser("<svg><font color=red>x</font></svg>"), [
+        { tag: "svg" },
+        { tag: "font", attrs: { color: "red" }, content: ["x"] },
+    ]);
+    assert.deepEqual(parser("<svg><font size=4>x</font></svg>"), [
+        { tag: "svg" },
+        { tag: "font", attrs: { size: "4" }, content: ["x"] },
+    ]);
+    assert.deepEqual(parser("<svg><font>x</font></svg>"), [
+        { tag: "svg", content: [{ tag: "font", content: ["x"] }] },
+    ]);
+    // Content inside an integration point is already parsed as HTML.
+    assert.deepEqual(parser("<math><mi><b>x</b></mi></math>"), [
+        { tag: "math", content: [{ tag: "mi", content: [{ tag: "b", content: ["x"] }] }] },
+    ]);
+    assert.deepEqual(parser("<svg><foreignObject><div>x</div></foreignObject></svg>"), [
+        { tag: "svg", content: [{ tag: "foreignObject", content: [{ tag: "div", content: ["x"] }] }] },
+    ]);
+    assert.deepEqual(parser("<svg><g/><IMG/></svg>", { lowerCaseTags: true }), [
+        { tag: "svg", content: [{ tag: "g" }] },
+        { tag: "img" },
+    ]);
+    assert.deepEqual(parser("<svg><g/><img/></svg>", { sourceLocations: true }), [
+        {
+            tag: "svg",
+            location: { start: { line: 1, column: 1 }, end: { line: 1, column: 9 } },
+            content: [{ tag: "g", location: { start: { line: 1, column: 6 }, end: { line: 1, column: 9 } } }],
+        },
+        { tag: "img", location: { start: { line: 1, column: 10 }, end: { line: 1, column: 15 } } },
+    ]);
+});
+
 test("a paragraph ends before block, list and text-only starts", () => {
     for (const tag of ["center", "dialog", "dir", "menu", "search", "summary", "dt", "xmp"]) {
         assert.deepEqual(

@@ -6,6 +6,12 @@
 const { Tokenizer } = require("htmlparser2");
 const { parser } = require("posthtml-parser-reference");
 const paragraphBreaks = new Set("center dialog dir hgroup listing menu plaintext search summary xmp li dd dt".split(" "));
+const foreignBreakoutTags = new Set(
+    (
+        "b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img " +
+        "li listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var"
+    ).split(" "),
+);
 // The tokenizer does not export its state numbers. Read the two used below.
 const states = [new Tokenizer({}, {}), new Tokenizer({}, {})];
 states[0].write("<!x");
@@ -17,6 +23,7 @@ class Replay extends Tokenizer {
         super(options, backend);
         const callbacks = backend.cbs;
         this.recognizes = !!options.recognizeCDATA;
+        let closingEndTag = false;
 
         // Supply the close-before-open events that the published backend
         // lacks. Its own stack and location callbacks build the tree.
@@ -67,6 +74,15 @@ class Replay extends Tokenizer {
             };
 
             backend.emitOpenTag = (name) => {
+                if (
+                    !this.xmlMode &&
+                    !closingEndTag &&
+                    foreignBreakoutTags.has(name.toLowerCase()) &&
+                    foreignNode[0] === true &&
+                    backend.isInForeignContext()
+                ) {
+                    while (foreignNode[0] === true && backend.isInForeignContext()) backend.popElement(true);
+                }
                 if (backend.stack[0] === "p" && paragraphBreaks.has(name)) backend.popElement(true);
                 if (name === "th" && backend.stack[0] === "td") backend.popElement(true);
                 if (/^t(head|body|foot)$/.test(name)) {
@@ -113,8 +129,13 @@ class Replay extends Tokenizer {
         backend.onclosetag = (start, end) => {
             const tail = /^[\t\n\f\r ]+>/.exec(this.buffer.slice(end));
             nameEnd = end;
-            close(start, tail ? end + tail[0].length - 1 : end);
-            nameEnd = undefined;
+            closingEndTag = true;
+            try {
+                close(start, tail ? end + tail[0].length - 1 : end);
+            } finally {
+                closingEndTag = false;
+                nameEnd = undefined;
+            }
         };
 
         // Browsers read a section wherever the current node is not an HTML

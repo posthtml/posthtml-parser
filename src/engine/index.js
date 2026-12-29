@@ -1,7 +1,7 @@
 "use strict";
 
 // Build the PostHTML tree directly from a complete HTML or XML string.
-const { implicit, integrationPoints, rawEnds, scope, svgNames, voidTags } = require("./rules");
+const { foreignBreakoutTags, implicit, integrationPoints, rawEnds, scope, svgNames, voidTags } = require("./rules");
 const decode = require("./decode");
 
 const DOCTYPE = { name: "!doctype", start: "<", end: ">" };
@@ -244,6 +244,11 @@ function parse(html, options = {}) {
       return length;
     }
     const tag = tagName(start, end);
+    const openStart = cursor;
+    const foldedTag = xml ? "" : tag.toLowerCase();
+    if (!xml && foreign && foldedTag !== "font" && foreignBreakoutTags.has(foldedTag)) {
+      while (foreign) pop(openStart - 1);
+    }
     let ignored = !xml && tag === "form" && isOpen("form");
     // A name can close its parents even if the attributes never finish.
     if (!xml && parent && !ignored) {
@@ -275,7 +280,6 @@ function parse(html, options = {}) {
       if (special === "plaintext") node.plaintext = true;
     }
     slash = false;
-    const openStart = cursor;
     const gt = html.charCodeAt(end) === 62 ? end : attributes(node, end);
     if (gt === -1) {
       if (slash) cursor = length;
@@ -284,6 +288,15 @@ function parse(html, options = {}) {
     const next = gt + 1;
     cursor = next;
     if (ignored) return next;
+    if (
+      !xml && foreign && foldedTag === "font" && node.attrs &&
+      Object.keys(node.attrs).some((name) => {
+        const lower = name.toLowerCase();
+        return lower === "color" || lower === "face" || lower === "size";
+      })
+    ) {
+      while (foreign) pop(openStart - 1);
+    }
     if (position) node.location = { start: position(openStart), end: position(gt) };
     attach(node);
     if (!xml && voidTags.has(tag)) return next;

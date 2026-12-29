@@ -1,3 +1,9 @@
+## Unreleased
+
+### Bug Fixes
+
+* Close open SVG and MathML elements when an HTML breakout start tag such as `img`, `br` or `p` is encountered inside foreign content in HTML mode, matching browsers. Integration points keep parsing their children as HTML.
+
 ## 1.0.1 (2026-12-29)
 
 ### Bug Fixes
