@@ -132,6 +132,10 @@ The differences proposed for PostHTML 1.0 are:
     foreign content. The published adapter switches to HTML before checking
     `/>`, leaving the integration point open and swallowing following siblings.
 
+11. Source locations include the final `>` in an end tag with trailing
+    whitespace. The published adapter stops at the first whitespace and
+    starts a following element inside the preceding end tag.
+
 The select tests check the source tree. Browsers can insert table rows and
 sections, reconstruct formatting, move misplaced table content and populate
 `selectedcontent` at runtime. PostHTML leaves these operations to the browser.

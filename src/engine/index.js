@@ -342,9 +342,14 @@ function parse(html, options = {}) {
   function endTag(start) {
     const end = nameEnd(html, start);
     if (end === length) return length;
-    close(tagName(start, end), end);
-    if (html.charCodeAt(end) === 62) return end + 1;
-    const gt = html.indexOf(">", end);
+    // Include trailing whitespace in a complete end tag, but preserve the
+    // reference position for malformed or unfinished tags.
+    let at = end;
+    while (space(html.charCodeAt(at))) at++;
+    const complete = html.charCodeAt(at) === 62;
+    close(tagName(start, end), complete ? at : end);
+    if (complete) return at + 1;
+    const gt = html.indexOf(">", at);
     if (gt < 0) {
       cursor = length;
       return length;

@@ -3,6 +3,7 @@
 ### Bug Fixes
 
 * Close self-closing HTML integration points (`title`, `desc`, `foreignObject`, `mi`, `mo`, `mn`, `ms`, `mtext`, `annotation-xml`) inside SVG and MathML in HTML mode, matching browsers and keeping the enclosing element in foreign content.
+* Include the closing `>` in source locations when an end tag has trailing whitespace, so the next element starts at the correct position.
 
 ## 1.0.0 (2026-12-23)
 

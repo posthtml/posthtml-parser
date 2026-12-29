@@ -104,6 +104,19 @@ class Replay extends Tokenizer {
             callbacks.onopentag = (name, attrs) => open(name === "svg" || name === "math" ? spelling : name, attrs);
         }
 
+        // htmlparser2 shares one index for the name and the close event.
+        // Keep the original name while reporting the complete end tag.
+        const close = backend.onclosetag.bind(backend);
+        const readName = backend.readTagName.bind(backend);
+        let nameEnd;
+        backend.readTagName = (start, end) => readName(start, nameEnd ?? end);
+        backend.onclosetag = (start, end) => {
+            const tail = /^[\t\n\f\r ]+>/.exec(this.buffer.slice(end));
+            nameEnd = end;
+            close(start, tail ? end + tail[0].length - 1 : end);
+            nameEnd = undefined;
+        };
+
         // Browsers read a section wherever the current node is not an HTML
         // element, so inside an HTML integration point itself as well.
         // The backend's context stack does not say which namespace the current

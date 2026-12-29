@@ -367,6 +367,14 @@ test("discarded fragments preserve the end position of open ancestors", () => {
     }
 });
 
+test("source locations include trailing whitespace and the closing angle bracket of end tags", () => {
+    for (const xmlMode of [false, true]) {
+        const [first, second] = parser("<div>Hi</div\n  ><span>ok</span >", { sourceLocations: true, xmlMode });
+        assert.deepEqual(first.location.end, { line: 2, column: 3 });
+        assert.deepEqual(second.location, { start: { line: 2, column: 4 }, end: { line: 2, column: 19 } });
+    }
+});
+
 test("skipped end-tag data cannot reclassify the next comment, directive or text", () => {
     const directives = [{ name: "?php", start: "<", end: ">" }];
     assert.deepEqual(parser("</x/<!y><!--c-->"), ["<!--c-->"]);
