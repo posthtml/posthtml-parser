@@ -67,6 +67,15 @@ test("should keep CDATA markers on the foreign element at an HTML integration po
   ]);
 });
 
+test("should close self-closing HTML integration points inside foreign content", () => {
+  assert.deepEqual(parser("<svg><title/><rect/><circle/></svg>"), [
+    { tag: "svg", content: [{ tag: "title" }, { tag: "rect" }, { tag: "circle" }] },
+  ]);
+  assert.deepEqual(parser("<math><mi/><mo>+</mo><mn>1</mn></math>"), [
+    { tag: "math", content: [{ tag: "mi" }, { tag: "mo", content: ["+"] }, { tag: "mn", content: ["1"] }] },
+  ]);
+});
+
 test("should expose CDATA text without markers with recognizeCDATA", () => {
   const tree = parser("<div><![CDATA[a<b]]></div><svg><style><![CDATA[c]]></style></svg>", {
     recognizeCDATA: true,
