@@ -59,9 +59,11 @@ pins both the published adapter's nested trees and the expected sibling
 trees, including source positions. In each HTML mode, returning to the old
 nesting fails the check even if the two parsers agree. XML keeps the nesting.
 [select-content.cjs](../test/fixtures/select-content.cjs) does the same for
-eight select and button inputs, and [cdata-sections.cjs](../test/fixtures/cdata-sections.cjs)
-for thirteen CDATA inputs, with one pair of trees per `recognizeCDATA` setting.
-The matrix replays these inputs in every mode.
+eight select and button inputs, [cdata-sections.cjs](../test/fixtures/cdata-sections.cjs)
+for thirteen CDATA inputs, with one pair of trees per `recognizeCDATA` setting,
+and [foreign-self-closing.cjs](../test/fixtures/foreign-self-closing.cjs) for
+six self-closing foreign integration-point inputs. The matrix replays these
+inputs in every mode.
 
 For the recorded RSS feed in HTML mode, the matrix checks the original
 description before replacing that one expectation with the recovered comment,
@@ -124,6 +126,11 @@ The differences proposed for PostHTML 1.0 are:
    points after making sections inside SVG text. The AST changes from a
    comment string to text with markers; the rendered markup is the source
    again instead of a comment.
+10. Self-closing HTML integration points (`title`, `desc`, `foreignObject`,
+    `mi`, `mo`, `mn`, `ms`, `mtext`, `annotation-xml`) inside SVG and MathML
+    close on `/>`, as in browsers, leaving the enclosing foreign element in
+    foreign content. The published adapter switches to HTML before checking
+    `/>`, leaving the integration point open and swallowing following siblings.
 
 The select tests check the source tree. Browsers can insert table rows and
 sections, reconstruct formatting, move misplaced table content and populate

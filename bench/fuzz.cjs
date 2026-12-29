@@ -28,7 +28,7 @@ const strict = [
         "Xmp Iframe").split(" ").map((name) => `<${name}>`),
     ...("div p a b tr form svg math foreignObject title script style xmp iframe SCRIPT TITLE DIV P")
         .split(" ").map((name) => `</${name}>`),
-    "<g/>", "<path/>", "<rect/>", "<script/>", "<style/>", "<title/>", "<plaintext/>", "<br/>", "<img/>",
+    "<g/>", "<path/>", "<rect/>", "<script/>", "<style/>", "<plaintext/>", "<br/>", "<img/>",
     "<script >", '<script type="x">', "<script\n>", "<IMG SRC=X>", "<img src=x>",
     "<!DOCTYPE html>", "<!doctype html>", "<!--c-->", "<!-->", "<!--->", "<!--a--!>", "<!--a-",
     "]]>", "<?pi?>", "<?php echo 1; ?>", "<?x", "<!e", "<!->", "<!>", "<!ENTITY x>", "<!DOCTYPE",
@@ -56,6 +56,8 @@ const full = strict.concat([
     // In HTML content a CDATA section is a bogus comment that ends at the next '>'.
     "<![CDATA[x]]>", "<![CDATA[", "<![CDATA[x>", "<![CDATA[a>b]]>", "<![CDATA[<div>", "<![CDATA[>", "<svg><![CDATA[x",
     "<mi><![CDATA[x", "<desc><![CDATA[x",
+    // HTML integration points are foreign elements themselves and close on `/>`.
+    "<title/>", "<desc/>", "<foreignObject/>", "<mi/>", "<annotation-xml/>",
     "<p>", "<P>", "<center>", "<dialog>", "<dir>", "<hgroup>", "<listing>", "<menu>", "<search>", "<summary>",
     "<ul><li><p>a<li>b", "<dl><dt><p>c<dd>d", "<p>text<hgroup>", "<p>text<listing>",
     "<thead>", "<tbody>", "<tfoot>", "<th>", "<TH>", "<TBODY>", "</table>", "</td>", "</th>", "</tbody>",
