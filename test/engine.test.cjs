@@ -11,6 +11,7 @@ const impliedClosures = require("./fixtures/implied-closures.cjs");
 const selectContent = require("./fixtures/select-content.cjs");
 const cdataSections = require("./fixtures/cdata-sections.cjs");
 const foreignSelfClosing = require("./fixtures/foreign-self-closing.cjs");
+const mixedCase = require("./fixtures/mixed-case.cjs");
 
 test("a deep miss does not corrupt repeated names, forms or foreign contexts", () => {
     const depth = 4000;
@@ -341,6 +342,73 @@ test("HTML recognizes mixed-case SVG and MathML without rewriting the source nam
     ]);
     assert.deepEqual(parser("<SVG></svg><p/>", { xmlMode: true }), [{ tag: "SVG", content: [{ tag: "p" }] }]);
     assert.deepEqual(parser("<svg></Math><g/></svg>"), [{ tag: "svg", content: [{ tag: "g" }] }]);
+});
+
+test("HTML matches tag names in any letter case and keeps the source spelling", () => {
+    for (const sourceLocations of [false, true]) {
+        for (const [html, [, expected]] of mixedCase(sourceLocations)) {
+            assert.deepEqual(parser(html, { sourceLocations }), expected, html);
+        }
+    }
+    assert.deepEqual(parser('<script src="a.js"></SCRIPT><A href="b">c</a>d'), [
+        { tag: "script", attrs: { src: "a.js" } },
+        { tag: "A", attrs: { href: "b" }, content: ["c"] },
+        "d",
+    ]);
+    // The nearest element ends, not the nearest one with the same spelling.
+    assert.deepEqual(parser("<DIV><div>a</DIV>b</div>c"), [
+        { tag: "DIV", content: [{ tag: "div", content: ["a"] }, "b"] },
+        "c",
+    ]);
+    assert.deepEqual(parser("<TABLE><tr><TD>a<td>b</TABLE>c"), [
+        {
+            tag: "TABLE",
+            content: [
+                {
+                    tag: "tr",
+                    content: [
+                        { tag: "TD", content: ["a"] },
+                        { tag: "td", content: ["b"] },
+                    ],
+                },
+            ],
+        },
+        "c",
+    ]);
+    assert.deepEqual(parser("<FORM><form>a</form>b"), [{ tag: "FORM", content: ["a"] }, "b"]);
+    assert.deepEqual(parser("<SELECT><Option>a<option>b<INPUT>c"), [
+        {
+            tag: "SELECT",
+            content: [
+                { tag: "Option", content: ["a"] },
+                { tag: "option", content: ["b"] },
+            ],
+        },
+        { tag: "INPUT" },
+        "c",
+    ]);
+    assert.deepEqual(parser("a</BR>b</P>"), ["a", { tag: "BR" }, "b", { tag: "P" }]);
+    assert.deepEqual(parser("<svg><TITLE>a<b>b</b></title><LinearGradient></lineargradient><g/></svg>"), [
+        {
+            tag: "svg",
+            content: [
+                { tag: "TITLE", content: ["a", { tag: "b", content: ["b"] }] },
+                { tag: "LinearGradient" },
+                { tag: "g" },
+            ],
+        },
+    ]);
+    // Names are also folded once a deep document uses the index.
+    const depth = 200;
+    assert.deepEqual(parser("<DIV>".repeat(depth) + "<i>" + "</div>".repeat(depth) + "<p>after"), [
+        ...parser("<DIV>".repeat(depth) + "<i>"),
+        { tag: "p", content: ["after"] },
+    ]);
+    // XML names are case-sensitive.
+    assert.deepEqual(parser("<a><A>b</A><BR>c</BR></a>", { xmlMode: true }), [
+        { tag: "a", content: [{ tag: "A", content: ["b"] }, { tag: "BR", content: ["c"] }] },
+    ]);
+    assert.deepEqual(parser("<a>b</A>c", { xmlMode: true }), [{ tag: "a", content: ["bc"] }]);
 });
 
 test("case folding, entity decoding and locations work together in XML", () => {

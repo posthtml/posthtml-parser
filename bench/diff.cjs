@@ -15,9 +15,11 @@ const impliedClosures = require("../test/fixtures/implied-closures.cjs");
 const selectContent = require("../test/fixtures/select-content.cjs");
 const cdataSections = require("../test/fixtures/cdata-sections.cjs");
 const foreignSelfClosing = require("../test/fixtures/foreign-self-closing.cjs");
+const mixedCase = require("../test/fixtures/mixed-case.cjs");
 const selects = selectContent(false);
 const sections = cdataSections(false, false);
 const selfClosing = foreignSelfClosing(false);
+const letterCase = mixedCase(false);
 // Pin both outputs, even for modes where the two parsers must agree.
 const pinned = [false, true].map((locations) =>
     [false, true].map((recognized) =>
@@ -25,6 +27,8 @@ const pinned = [false, true].map((locations) =>
     ),
 );
 const pinnedSelfClosing = [false, true].map((locations) => foreignSelfClosing(locations));
+// Both parsers agree on these with lowerCaseTags.
+const pinnedMixedCase = [false, true].map((locations) => mixedCase(locations));
 
 // With lowerCaseTags the trees only differ in the spelling of tag names.
 const fold = (value) => {
@@ -104,7 +108,8 @@ function check(label, inputs, defaults) {
             let pair =
                 !mode.xmlMode &&
                 (pinned[mode.sourceLocations ? 1 : 0][mode.recognizeCDATA ? 1 : 0].get(html) ||
-                    (!mode.recognizeSelfClosing && pinnedSelfClosing[mode.sourceLocations ? 1 : 0].get(html)));
+                    (!mode.recognizeSelfClosing && pinnedSelfClosing[mode.sourceLocations ? 1 : 0].get(html)) ||
+                    (!mode.lowerCaseTags && pinnedMixedCase[mode.sourceLocations ? 1 : 0].get(html)));
             if (pair && mode.lowerCaseTags) pair = pair.map(fold);
             if (Object.hasOwn(exceptions, html) && (!mode.xmlMode || /[ /]$/.test(html))) {
                 pair = exceptions[html];
@@ -136,12 +141,13 @@ function check(label, inputs, defaults) {
 }
 
 check("PostHTML", suiteInputs());
-// Select, CDATA and self-closing integration-point cases are not all recorded inputs; replay them in every mode.
+// Select, CDATA, self-closing integration-point and mixed-case inputs are not all recorded; replay them in every mode.
 const groups = {
     fixtures: fixtures(),
     selects: [...selects.keys()].map((html) => ({ html })),
     sections: [...sections.keys()].map((html) => ({ html })),
     selfClosing: [...selfClosing.keys()].map((html) => ({ html })),
+    letterCase: [...letterCase.keys()].map((html) => ({ html })),
 };
 for (const revision of ["12.0.0", "133f4c6e"]) {
     const { inputs, events } = require(`../test/fixtures/upstream-${revision}.json`);

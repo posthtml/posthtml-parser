@@ -107,17 +107,24 @@ class Replay extends Tokenizer {
             };
         }
 
-        // Match actual SVG/MathML tag names case-insensitively, without
-        // rewriting markup in attributes, raw text, comments or XML.
+        // Match HTML tag names case-insensitively, without rewriting markup in
+        // attributes, raw text, comments or XML. The tree keeps the spelling.
         if (!options.xmlMode && !options.lowerCaseTags) {
             const read = backend.readTagName.bind(backend);
             const open = callbacks.onopentag;
             let spelling;
             backend.readTagName = (start, end) => {
                 spelling = read(start, end);
-                return /^(svg|math)$/i.test(spelling) ? spelling.toLowerCase() : spelling;
+                const name = spelling.toLowerCase();
+                if (name !== "foreignobject") return name;
+                // Only the canonical start tag is an integration point, but an
+                // end tag closes the nearest element in either spelling.
+                const canonical = closingEndTag
+                    ? backend.stack.find((open) => /^foreignobject$/i.test(open)) === "foreignObject"
+                    : spelling === "foreignObject";
+                return canonical ? "foreignObject" : name;
             };
-            callbacks.onopentag = (name, attrs) => open(name === "svg" || name === "math" ? spelling : name, attrs);
+            callbacks.onopentag = (_, attrs) => open(spelling, attrs);
         }
 
         // htmlparser2 shares one index for the name and the close event.
