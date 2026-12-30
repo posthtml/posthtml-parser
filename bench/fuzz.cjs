@@ -21,7 +21,7 @@ for (const seed of seeds) {
 
 const strict = [
     ...("div a span b li ul table tr td h1 h2 form dl dd dt ol " +
-        "rt rp label pre blockquote section html head body frameset svg math foreignObject " +
+        "rt rp label pre blockquote section html head body frameset foreignObject " +
         "foreignobject title desc mi text annotation-xml mo script style plaintext xmp iframe noembed noframes " +
         "br img link meta frame basefont isindex command keygen menuitem image wbr source track embed " +
         "param col area base BR STYLE Title PLAINTEXT DIV SPAN FIGURE LI UL A H3 TD TR TABLE FORM " +
@@ -58,6 +58,8 @@ const full = strict.concat([
     "<mi><![CDATA[x", "<desc><![CDATA[x",
     // HTML integration points are foreign elements themselves and close on `/>`.
     "<title/>", "<desc/>", "<foreignObject/>", "<mi/>", "<annotation-xml/>",
+    // Foreign roots enter SVG/MathML mode where HTML breakout tags close them.
+    "<svg>", "<math>",
     "<p>", "<P>", "<center>", "<dialog>", "<dir>", "<hgroup>", "<listing>", "<menu>", "<search>", "<summary>",
     "<ul><li><p>a<li>b", "<dl><dt><p>c<dd>d", "<p>text<hgroup>", "<p>text<listing>",
     "<thead>", "<tbody>", "<tfoot>", "<th>", "<TH>", "<TBODY>", "</table>", "</td>", "</th>", "</tbody>",

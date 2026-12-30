@@ -15,6 +15,14 @@ const integrationPoints = new Set([
   "desc",
   "title",
 ]);
+// HTML start tags that close foreign (SVG/MathML) content in browsers.
+// <font> only does so when it has a color, face or size attribute.
+const foreignBreakoutTags = new Set(
+  (
+    "b big blockquote body br center code dd div dl dt em embed h1 h2 h3 h4 h5 h6 head hr i img " +
+    "li listing menu meta nobr ol p pre ruby s small span strong strike sub sup table tt u ul var"
+  ).split(" "),
+);
 // In lower-case mode SVG names still need their canonical spelling for
 // matching across namespace boundaries, before exposing lower-case tags.
 const svgNames = new Map(
@@ -113,4 +121,4 @@ for (const name of ["iframe", "noembed", "noframes", "script", "style", "title",
   rawEnds.set(name, new RegExp(`</${name}(?=[\\t\\n\\f\\r />])`, "gi"));
 }
 
-module.exports = { implicit, integrationPoints, rawEnds, scope, svgNames, voidTags };
+module.exports = { foreignBreakoutTags, implicit, integrationPoints, rawEnds, scope, svgNames, voidTags };
