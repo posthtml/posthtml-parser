@@ -51,6 +51,8 @@ const full = strict.concat([
         "foreignobject ForeignObject TITLE Desc").split(" ").map((name) => `<${name}>`),
     ...("SCRIPT TITLE DIV P BR UL A TD FORM Select FOREIGNOBJECT Desc").split(" ").map((name) => `</${name}>`),
     "<IMG SRC=X>", "<P>text</P>",
+    // Only A-Z fold: these names differ. \u212a is the Kelvin sign.
+    "<x-Ä>", "<x-ä>", "<X-Ä>", "</x-Ä>", "</x-ä>", "<lin\u212a>", "</lin\u212a>", "<bloc\u212aquote>", "</blockquote>",
     // Select content and buttons: implied ends that the published adapter lacks.
     "<button>", "<select>", "<option>", "<optgroup>", "<textarea>", "<datalist>", "<output>", "<input>", "<hr>",
     "<BUTTON>", "<SELECT>", "<OPTION>", "<INPUT A=1>", "</select>", "</option>", "</button>", "</optgroup>",

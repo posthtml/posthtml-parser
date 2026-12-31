@@ -411,6 +411,19 @@ test("HTML matches tag names in any letter case and keeps the source spelling", 
     assert.deepEqual(parser("<a>b</A>c", { xmlMode: true }), [{ tag: "a", content: ["bc"] }]);
 });
 
+test("HTML folds only A-Z when it matches tag names", () => {
+    assert.deepEqual(parser("<x-Ä>a</x-ä>b</x-Ä>"), [{ tag: "x-Ä", content: ["ab"] }]);
+    assert.deepEqual(parser("<X-Ä>a</x-Ä>b"), [{ tag: "X-Ä", content: ["a"] }, "b"]);
+    // The Kelvin sign is not a "k", so this is neither a void element nor an HTML breakout.
+    assert.deepEqual(parser("<lin\u212a>text</lin\u212a>after"), [{ tag: "lin\u212a", content: ["text"] }, "after"]);
+    assert.deepEqual(parser("<svg><bloc\u212aquote>a</svg>b"), [
+        { tag: "svg", content: [{ tag: "bloc\u212aquote", content: ["a"] }] },
+        "b",
+    ]);
+    // lowerCaseTags still rewrites every letter.
+    assert.deepEqual(parser("<x-Ä>a</x-ä>b", { lowerCaseTags: true }), [{ tag: "x-ä", content: ["a"] }, "b"]);
+});
+
 test("case folding, entity decoding and locations work together in XML", () => {
     const tree = parser('<?x?><Root VALUE="1 &amp; 2" flag/>', {
         xmlMode: true,

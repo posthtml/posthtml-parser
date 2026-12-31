@@ -18,6 +18,9 @@ states[0].write("<!x");
 states[1].write("<![CDATA[");
 const [BOGUS_COMMENT, SECTION] = states.map((tokenizer) => tokenizer.state);
 
+// HTML folds only A-Z in tag names, not every letter that toLowerCase() knows.
+const foldName = (name) => name.replace(/[A-Z]/g, (letter) => letter.toLowerCase());
+
 class Replay extends Tokenizer {
     constructor(options, backend) {
         super(options, backend);
@@ -77,7 +80,7 @@ class Replay extends Tokenizer {
                 if (
                     !this.xmlMode &&
                     !closingEndTag &&
-                    foreignBreakoutTags.has(name.toLowerCase()) &&
+                    foreignBreakoutTags.has(foldName(name)) &&
                     foreignNode[0] === true &&
                     backend.isInForeignContext()
                 ) {
@@ -115,7 +118,7 @@ class Replay extends Tokenizer {
             let spelling;
             backend.readTagName = (start, end) => {
                 spelling = read(start, end);
-                const name = spelling.toLowerCase();
+                const name = foldName(spelling);
                 if (name !== "foreignobject") return name;
                 // Only the canonical start tag is an integration point, but an
                 // end tag closes the nearest element in either spelling.

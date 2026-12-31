@@ -35,6 +35,13 @@ function nameEnd(html, at) {
   return at;
 }
 
+// HTML folds only A-Z in tag names. toLowerCase() alone would also turn the
+// Kelvin sign into "k" or "x-Ä" into "x-ä", which are different names.
+function foldName(name) {
+  const lower = name.toLowerCase();
+  return lower === name ? name : name.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+}
+
 // Positions are inclusive, 1-based UTF-16 coordinates. The next line break
 // is cached so that a long line is scanned only once, even with many nodes.
 function locator(html) {
@@ -152,7 +159,7 @@ function parse(html, options = {}) {
   }
 
   function close(tag, end) {
-    const name = fold ? tag.toLowerCase() : tag;
+    const name = fold ? foldName(tag) : tag;
     if (parent && names[names.length - 1] === name) {
       pop(end);
     } else if (isOpen(name)) {
@@ -247,7 +254,7 @@ function parse(html, options = {}) {
     }
     const tag = tagName(start, end);
     const openStart = cursor;
-    const foldedTag = xml ? "" : tag.toLowerCase();
+    const foldedTag = xml ? "" : foldName(tag);
     const name = fold ? foldedTag : tag;
     if (!xml && foreign && foldedTag !== "font" && foreignBreakoutTags.has(foldedTag)) {
       while (foreign) pop(openStart - 1);
