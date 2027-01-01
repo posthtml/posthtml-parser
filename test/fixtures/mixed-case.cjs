@@ -11,7 +11,31 @@ module.exports = function mixedCase(locations) {
         return element;
     }
 
+    function plaintextNode(tag, from, to, text) {
+        const element = { tag };
+        if (locations) element.location = { start: { line: 1, column: from }, end: { line: 1, column: to } };
+        element.plaintext = true;
+        element.content = [text];
+        return element;
+    }
+
     const cases = new Map();
+    cases.set("<svg><foreignobject><plaintext>x</plaintext></foreignobject></svg>", [
+        [node("svg", 1, 66, node("foreignobject", 6, 60, node("plaintext", 21, 44, "x")))],
+        [
+            node(
+                "svg",
+                1,
+                66,
+                node(
+                    "foreignobject",
+                    6,
+                    66,
+                    plaintextNode("plaintext", 21, 66, "x</plaintext></foreignobject></svg>"),
+                ),
+            ),
+        ],
+    ]);
     cases.set("<title>a</TITLE><p>b</p>", [
         [node("title", 1, 24, "a", node("p", 17, 24, "b"))],
         [node("title", 1, 16, "a"), node("p", 17, 24, "b")],

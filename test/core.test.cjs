@@ -116,9 +116,17 @@ test("should not mark plaintext inside foreign content, raw text or XML", () => 
     { tag: "svg", content: [{ tag: "plaintext", content: ["x"] }] },
     { tag: "p", content: ["y"] },
   ]);
-  // With case preservation only the canonical foreignObject name switches to HTML.
+  // foreignObject is an HTML integration point in any letter case.
   assert.deepEqual(parser("<svg><foreignobject><plaintext>x</plaintext></foreignobject></svg>"), [
-    { tag: "svg", content: [{ tag: "foreignobject", content: [{ tag: "plaintext", content: ["x"] }] }] },
+    {
+      tag: "svg",
+      content: [
+        {
+          tag: "foreignobject",
+          content: [{ tag: "plaintext", plaintext: true, content: ["x</plaintext></foreignobject></svg>"] }],
+        },
+      ],
+    },
   ]);
   assert.deepEqual(parser("<div><plaintext>x</plaintext></div>", { xmlMode: true }), [
     { tag: "div", content: [{ tag: "plaintext", content: ["x"] }] },
@@ -126,6 +134,19 @@ test("should not mark plaintext inside foreign content, raw text or XML", () => 
   assert.deepEqual(parser("<iframe><plaintext>x</plaintext></iframe>"), [
     { tag: "iframe", content: ["<plaintext>x</plaintext>"] },
   ]);
+});
+
+test("should treat foreignObject as an HTML integration point in any letter case", () => {
+  const cases = [
+    ["<svg><foreignobject><p>x</p></foreignobject></svg>", "foreignobject"],
+    ["<svg><ForeignObject><p>x</p></foreignobject></svg>", "ForeignObject"],
+    ["<svg><foreignObject><p>x</p></foreignObject></svg>", "foreignObject"],
+  ];
+  for (const [html, tag] of cases) {
+    assert.deepEqual(parser(html), [
+      { tag: "svg", content: [{ tag, content: [{ tag: "p", content: ["x"] }] }] },
+    ]);
+  }
 });
 
 test("should not mark plaintext-like tag names", () => {

@@ -120,12 +120,12 @@ class Replay extends Tokenizer {
                 spelling = read(start, end);
                 const name = foldName(spelling);
                 if (name !== "foreignobject") return name;
-                // Only the canonical start tag is an integration point, but an
-                // end tag closes the nearest element in either spelling.
-                const canonical = closingEndTag
-                    ? backend.stack.find((open) => /^foreignobject$/i.test(open)) === "foreignObject"
-                    : spelling === "foreignObject";
-                return canonical ? "foreignObject" : name;
+                if (closingEndTag) {
+                    const open = backend.stack.find((entry) => /^foreignobject$/i.test(entry));
+                    return open === "foreignObject" ? "foreignObject" : name;
+                }
+                // foreignObject is an HTML integration point only in the SVG namespace.
+                return backend.foreignContext[0] === 1 ? "foreignObject" : name;
             };
             callbacks.onopentag = (_, attrs) => open(spelling, attrs);
         }

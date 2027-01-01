@@ -324,7 +324,13 @@ function parse(html, options = {}) {
     if (!xml) {
       const folded = special || (foreign && (tag.length === 3 || tag.length === 4) ? tag.toLowerCase() : tag);
       if (folded === "svg" || folded === "math") kind = folded;
-      else if (foreign && (integrationPoints.has(name) || integrationPoints.has(tag))) kind = "html";
+      else if (foreign) {
+        const integrationName = foldName(tag);
+        if (
+          integrationPoints.has(integrationName) &&
+          (integrationName !== "foreignobject" || context?.kind === "svg")
+        ) kind = "html";
+      }
     }
     // A foreign element closes on '/>', including HTML integration points
     // themselves; only their children are parsed as HTML.
@@ -338,7 +344,7 @@ function parse(html, options = {}) {
     }
     // Track only changes in scope. Repeated options must not rescan all
     // ancestors. A button retains its select; a select hides an outer button.
-    if (!xml && (name === "select" || name === "button" || (controls && (kind || scope.has(name) || scope.has(tag))))) {
+    if (!xml && (name === "select" || name === "button" || (controls && (kind || scope.has(name))))) {
       controls = {
         outer: controls,
         depth: stack.length,
