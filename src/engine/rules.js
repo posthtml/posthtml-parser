@@ -11,7 +11,7 @@ const integrationPoints = new Set([
   "ms",
   "mtext",
   "annotation-xml",
-  "foreignObject",
+  "foreignobject",
   "desc",
   "title",
 ]);
@@ -98,7 +98,26 @@ selectContent("option", "option", items.replace("optgroup ", ""));
 selectContent("optgroup", "option", items);
 selectContent("hr", "p", items);
 // An element in scope has none of these between it and the current node.
-const scope = new Set([...integrationPoints, "applet", "caption", "html", "table", "td", "th", "marquee", "object", "template"]);
+const scope = new Set([
+  "mi",
+  "mo",
+  "mn",
+  "ms",
+  "mtext",
+  "annotation-xml",
+  "foreignObject",
+  "desc",
+  "title",
+  "applet",
+  "caption",
+  "html",
+  "table",
+  "td",
+  "th",
+  "marquee",
+  "object",
+  "template",
+]);
 
 endOn("head script", "body");
 // A section boundary can end a cell, its row and the previous section.

@@ -63,7 +63,7 @@ eight select and button inputs, [cdata-sections.cjs](../test/fixtures/cdata-sect
 for thirteen CDATA inputs, with one pair of trees per `recognizeCDATA` setting,
 [foreign-self-closing.cjs](../test/fixtures/foreign-self-closing.cjs) for
 six self-closing foreign integration-point inputs, and
-[mixed-case.cjs](../test/fixtures/mixed-case.cjs) for four inputs with mixed
+[mixed-case.cjs](../test/fixtures/mixed-case.cjs) for five inputs with mixed
 letter case. The matrix replays these inputs in every mode.
 
 For the recorded RSS feed in HTML mode, the matrix checks the original

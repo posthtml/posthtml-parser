@@ -2,6 +2,7 @@
 
 ### Bug Fixes
 
+* Treat `foreignObject` as an HTML integration point in any letter case, matching browsers and preserving mixed-case source names.
 * Close open SVG and MathML elements when an HTML breakout start tag such as `img`, `br` or `p` is encountered inside foreign content in HTML mode, matching browsers. Integration points keep parsing their children as HTML.
 * Match HTML tag names regardless of letter case, also without `lowerCaseTags`. `</TITLE>` closes `<title>`, `<BR>` is a void element and `<LI>` ends an open `<li>`. The tree keeps the source spelling and XML stays case-sensitive.
 
