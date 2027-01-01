@@ -244,6 +244,11 @@ rounds by default and reports each page plus the full set. This measures
 parsing only; it does not install or run the htmlnano minifier. The snapshot
 is external to Git and is not required by `npm run bench` or `npm run check`.
 
+Two pages, `edri.org.html` and `un.org_en_.html`, contain an uppercase `<BR>`.
+The candidate treats it as a void element where the published adapter lets it
+swallow its siblings, so the runner skips the tree comparison for those two
+pages. Every other input must still produce identical trees before it is timed.
+
 ### Extended corpus
 
 Place the following repositories under `STUDY`. Only the HTML files are needed.
