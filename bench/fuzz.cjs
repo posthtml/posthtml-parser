@@ -22,14 +22,13 @@ for (const seed of seeds) {
 const strict = [
     ...("div a span b li ul table tr td h1 h2 form dl dd dt ol " +
         "rt rp label pre blockquote section html head body frameset foreignObject " +
-        "foreignobject title desc mi text annotation-xml mo script style plaintext xmp iframe noembed noframes " +
+        "title desc mi text annotation-xml mo script style plaintext xmp iframe noembed noframes " +
         "br img link meta frame basefont isindex command keygen menuitem image wbr source track embed " +
-        "param col area base BR STYLE Title PLAINTEXT DIV SPAN FIGURE LI UL A H3 TD TR TABLE FORM " +
-        "Xmp Iframe").split(" ").map((name) => `<${name}>`),
-    ...("div p a b tr form svg math foreignObject title script style xmp iframe SCRIPT TITLE DIV P")
+        "param col area base figure h3").split(" ").map((name) => `<${name}>`),
+    ...("div p a b tr form svg math foreignObject title script style xmp iframe")
         .split(" ").map((name) => `</${name}>`),
     "<g/>", "<path/>", "<rect/>", "<script/>", "<style/>", "<plaintext/>", "<br/>", "<img/>",
-    "<script >", '<script type="x">', "<script\n>", "<IMG SRC=X>", "<img src=x>",
+    "<script >", '<script type="x">', "<script\n>", "<img src=x>",
     "<!DOCTYPE html>", "<!doctype html>", "<!--c-->", "<!-->", "<!--->", "<!--a--!>", "<!--a-",
     "]]>", "<?pi?>", "<?php echo 1; ?>", "<?x", "<!e", "<!->", "<!>", "<!ENTITY x>", "<!DOCTYPE",
     "<!doctype", "<!--", "-->", "--!>", "?>", '<!DOCTYPE html PUBLIC "x">', "<!doctype html [ <!ENTITY y 'z'> ]>",
@@ -44,9 +43,16 @@ const strict = [
     "text", "123", "é", "😀", "\0", "\ud800", "\udfff", "\ufeff", "\u00a0", "\u2028", "\f", "\r\n", "\n", "\t",
     " ", ">", "'", '"', "=", "a < b", "]]", "--", "-", "!", "?", "`", "<\n", "< ", "x",
     "<1>", "<_x>", "<:x>", "</>", "</ x>", "</3>", "<x\ty>", "<x\n>", "<x%>", "<x.y>", "<x:y>", "<x-y>", "<x§>",
-    "<table><tr><td>A</td></tr></table>", "<p>text</p>", "<P>text</P>", '<p><div a=">',
+    "<table><tr><td>A</td></tr></table>", "<p>text</p>", '<p><div a=">',
 ];
 const full = strict.concat([
+    // HTML names match in any letter case. The published adapter compares the spelling.
+    ...("BR STYLE Title PLAINTEXT DIV SPAN FIGURE LI UL A H3 TD TR TABLE FORM Xmp Iframe " +
+        "foreignobject ForeignObject TITLE Desc").split(" ").map((name) => `<${name}>`),
+    ...("SCRIPT TITLE DIV P BR UL A TD FORM Select FOREIGNOBJECT Desc").split(" ").map((name) => `</${name}>`),
+    "<IMG SRC=X>", "<P>text</P>",
+    // Only A-Z fold: these names differ. \u212a is the Kelvin sign.
+    "<x-Ä>", "<x-ä>", "<X-Ä>", "</x-Ä>", "</x-ä>", "<lin\u212a>", "</lin\u212a>", "<bloc\u212aquote>", "</blockquote>",
     // Select content and buttons: implied ends that the published adapter lacks.
     "<button>", "<select>", "<option>", "<optgroup>", "<textarea>", "<datalist>", "<output>", "<input>", "<hr>",
     "<BUTTON>", "<SELECT>", "<OPTION>", "<INPUT A=1>", "</select>", "</option>", "</button>", "</optgroup>",

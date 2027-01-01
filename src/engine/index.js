@@ -35,6 +35,22 @@ function nameEnd(html, at) {
   return at;
 }
 
+// HTML folds only A-Z in tag names. toLowerCase() alone would also turn the
+// Kelvin sign into "k" or "x-Ä" into "x-ä", which are different names.
+function foldName(name) {
+  for (let i = 0; i < name.length; i++) {
+    const code = name.charCodeAt(i);
+    if (code >= 65 && code <= 90) {
+      let folded = name.slice(0, i);
+      for (let j = i; j < name.length; j++) {
+        folded += name.charCodeAt(j) >= 65 && name.charCodeAt(j) <= 90 ? String.fromCharCode(name.charCodeAt(j) + 32) : name[j];
+      }
+      return folded;
+    }
+  }
+  return name;
+}
+
 // Positions are inclusive, 1-based UTF-16 coordinates. The next line break
 // is cached so that a long line is scanned only once, even with many nodes.
 function locator(html) {
@@ -64,6 +80,10 @@ function parse(html, options = {}) {
   const length = html.length;
   const root = [];
   const stack = [];
+  // Letter case never decides whether two HTML names match. The tree keeps
+  // the source spelling, so the names to compare are kept next to the stack.
+  const names = [];
+  const fold = !xml && !lowerTags;
   let parent;
   let counts;
   let context;
@@ -118,25 +138,26 @@ function parse(html, options = {}) {
   function isOpen(tag) {
     if (!counts) {
       if (stack.length <= INDEX_DEPTH) {
-        for (let i = stack.length - 1; i >= 0; i--) {
-          if (stack[i].tag === tag) return true;
+        for (let i = names.length - 1; i >= 0; i--) {
+          if (names[i] === tag) return true;
         }
         return false;
       }
       counts = new Map();
-      for (const node of stack) counts.set(node.tag, (counts.get(node.tag) || 0) + 1);
+      for (const name of names) counts.set(name, (counts.get(name) || 0) + 1);
     }
     return counts.has(tag);
   }
 
   function pop(end) {
     const node = stack.pop();
+    const name = names.pop();
     if (controls?.depth === stack.length) controls = controls.outer;
     if (position) node.location.end = position(end);
     if (counts) {
-      const n = counts.get(node.tag);
-      if (n === 1) counts.delete(node.tag);
-      else counts.set(node.tag, n - 1);
+      const n = counts.get(name);
+      if (n === 1) counts.delete(name);
+      else counts.set(name, n - 1);
     }
     if (lowerTags) node.tag = node.tag.toLowerCase();
     if (context && context.depth === stack.length) {
@@ -146,18 +167,15 @@ function parse(html, options = {}) {
     parent = stack[stack.length - 1];
   }
 
-  function close(name, end) {
-    if (context && !lowerTags && (name.length === 3 || name.length === 4)) {
-      const kind = name.toLowerCase();
-      if (kind === "svg" || kind === "math") name = context[kind] ?? name;
-    }
-    if (parent && parent.tag === name) {
+  function close(tag, end) {
+    const name = fold ? foldName(tag) : tag;
+    if (parent && names[names.length - 1] === name) {
       pop(end);
     } else if (isOpen(name)) {
-      while (parent.tag !== name) pop(cursor - 1);
+      while (names[names.length - 1] !== name) pop(cursor - 1);
       pop(end);
     } else if (!xml && (name === "br" || name === "p")) {
-      const node = { tag: name };
+      const node = { tag };
       if (position) node.location = { start: position(cursor), end: position(end) };
       attach(node);
     }
@@ -245,16 +263,17 @@ function parse(html, options = {}) {
     }
     const tag = tagName(start, end);
     const openStart = cursor;
-    const foldedTag = xml ? "" : tag.toLowerCase();
+    const foldedTag = xml ? "" : fold ? foldName(tag) : tag;
+    const name = fold ? foldedTag : tag;
     if (!xml && foreign && foldedTag !== "font" && foreignBreakoutTags.has(foldedTag)) {
       while (foreign) pop(openStart - 1);
     }
-    let ignored = !xml && tag === "form" && isOpen("form");
+    let ignored = !xml && name === "form" && isOpen("form");
     // A name can close its parents even if the attributes never finish.
     if (!xml && parent && !ignored) {
-      const rule = implicit.get(tag);
+      const rule = implicit.get(name);
       if (rule instanceof Set) {
-        while (parent && rule.has(parent.tag)) pop(cursor - 1);
+        while (parent && rule.has(names[names.length - 1])) pop(cursor - 1);
       } else if (rule && rule.target) {
         // Closed through whatever is open inside it, like an end tag.
         const open = controls?.[rule.target];
@@ -265,7 +284,7 @@ function parse(html, options = {}) {
         }
       } else if (rule) {
         const targets = controls?.select ? rule.inside : rule.elsewhere;
-        while (parent && targets.has(parent.tag)) pop(cursor - 1);
+        while (parent && targets.has(names[names.length - 1])) pop(cursor - 1);
       }
     }
 
@@ -299,13 +318,13 @@ function parse(html, options = {}) {
     }
     if (position) node.location = { start: position(openStart), end: position(gt) };
     attach(node);
-    if (!xml && voidTags.has(tag)) return next;
+    if (!xml && voidTags.has(name)) return next;
 
     let kind;
     if (!xml) {
       const folded = special || (foreign && (tag.length === 3 || tag.length === 4) ? tag.toLowerCase() : tag);
       if (folded === "svg" || folded === "math") kind = folded;
-      else if (foreign && integrationPoints.has(tag)) kind = "html";
+      else if (foreign && (integrationPoints.has(name) || integrationPoints.has(tag))) kind = "html";
     }
     // A foreign element closes on '/>', including HTML integration points
     // themselves; only their children are parsed as HTML.
@@ -314,30 +333,23 @@ function parse(html, options = {}) {
       return next;
     }
     if (kind) {
-      // HTML namespace boundaries are case-insensitive even when the AST
-      // preserves case. Remember the nearest open spelling for each root.
-      context = {
-        outer: context,
-        kind,
-        depth: stack.length,
-        svg: kind === "svg" ? tag : context?.svg,
-        math: kind === "math" ? tag : context?.math,
-      };
+      context = { outer: context, kind, depth: stack.length };
       foreign = kind !== "html";
     }
     // Track only changes in scope. Repeated options must not rescan all
     // ancestors. A button retains its select; a select hides an outer button.
-    if (!xml && (tag === "select" || tag === "button" || (controls && (kind || scope.has(tag))))) {
+    if (!xml && (name === "select" || name === "button" || (controls && (kind || scope.has(name) || scope.has(tag))))) {
       controls = {
         outer: controls,
         depth: stack.length,
-        select: tag === "select" ? node : tag === "button" ? controls?.select : undefined,
-        button: tag === "button" ? node : undefined,
+        select: name === "select" ? node : name === "button" ? controls?.select : undefined,
+        button: name === "button" ? node : undefined,
       };
     }
     stack.push(node);
+    names.push(name);
     parent = node;
-    if (counts) counts.set(tag, (counts.get(tag) || 0) + 1);
+    if (counts) counts.set(name, (counts.get(name) || 0) + 1);
     if (!special) return next;
     if (special === "plaintext") {
       emitText(next, length, special);

@@ -61,9 +61,10 @@ nesting fails the check even if the two parsers agree. XML keeps the nesting.
 [select-content.cjs](../test/fixtures/select-content.cjs) does the same for
 eight select and button inputs, [cdata-sections.cjs](../test/fixtures/cdata-sections.cjs)
 for thirteen CDATA inputs, with one pair of trees per `recognizeCDATA` setting,
-and [foreign-self-closing.cjs](../test/fixtures/foreign-self-closing.cjs) for
-six self-closing foreign integration-point inputs. The matrix replays these
-inputs in every mode.
+[foreign-self-closing.cjs](../test/fixtures/foreign-self-closing.cjs) for
+six self-closing foreign integration-point inputs, and
+[mixed-case.cjs](../test/fixtures/mixed-case.cjs) for four inputs with mixed
+letter case. The matrix replays these inputs in every mode.
 
 For the recorded RSS feed in HTML mode, the matrix checks the original
 description before replacing that one expectation with the recovered comment,
@@ -79,7 +80,7 @@ pass the reported seed and iteration as `--seed` and `--runs`.
 
 - **Strict** compares directly with the unmodified adapter.
 - **Full** adds omitted end tags, select content, nested buttons, mixed-case
-  foreign roots, truncated tags and combinations that expose adapter bugs. A
+  tags, truncated tags and combinations that expose adapter bugs. A
   [test-only tokenizer](fuzz-reference.cjs) adjusts events on the reference
   side before the adapter builds its tree. The expected tree is independent of
   the candidate. Both modes compare the entire original input, with no
@@ -135,6 +136,10 @@ The differences proposed for PostHTML 1.0 are:
 11. Source locations include the final `>` in an end tag with trailing
     whitespace. The published adapter stops at the first whitespace and
     starts a following element inside the preceding end tag.
+12. In HTML, all tag names match regardless of letter case, not only the
+    foreign roots. `</TITLE>` closes `<title>`, `<BR>` is a void element and
+    `<LI>` ends an open `<li>`. The tree keeps the source spelling. The
+    published adapter only does this with `lowerCaseTags`.
 
 The select tests check the source tree. Browsers can insert table rows and
 sections, reconstruct formatting, move misplaced table content and populate
@@ -238,6 +243,11 @@ before parsing. It ignores the minified subdirectories, uses 21 measured
 rounds by default and reports each page plus the full set. This measures
 parsing only; it does not install or run the htmlnano minifier. The snapshot
 is external to Git and is not required by `npm run bench` or `npm run check`.
+
+Two pages, `edri.org.html` and `un.org_en_.html`, contain an uppercase `<BR>`.
+The candidate treats it as a void element where the published adapter lets it
+swallow its siblings, so the runner skips the tree comparison for those two
+pages. Every other input must still produce identical trees before it is timed.
 
 ### Extended corpus
 
